@@ -1,0 +1,24 @@
+PROJECT_NAME           = "signal_processing"
+PROJECT_BRIEF          = "Image and sound processing (PCSC project)"
+
+INPUT                  = src README.md
+FILE_PATTERNS          = *.h *.cpp
+RECURSIVE              = YES
+STRIP_FROM_PATH        = src
+USE_MDFILE_AS_MAINPAGE = README.md
+
+OUTPUT_DIRECTORY       = docs
+GENERATE_HTML          = YES
+GENERATE_LATEX         = NO
+
+EXTRACT_ALL            = NO
+EXTRACT_PRIVATE        = YES
+EXTRACT_STATIC         = YES
+WARN_IF_UNDOCUMENTED   = YES
+QUIET                  = YES
+
+HAVE_DOT               = YES
+CLASS_GRAPH            = YES
+COLLABORATION_GRAPH    = YES
+TEMPLATE_RELATIONS     = YES
+UML_LOOK               = YES
