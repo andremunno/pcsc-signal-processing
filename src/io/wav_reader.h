@@ -1,8 +1,20 @@
-//
-// Created by Andrea Munno on 21/11/2026.
-//
+/// @file
+/// @brief Reader for WAV sound files.
 
-#ifndef PCSC_PROJECT_WAV_READER_H
-#define PCSC_PROJECT_WAV_READER_H
+#ifndef PCSC_PROJECT_IO_WAV_READER_H_
+#define PCSC_PROJECT_IO_WAV_READER_H_
 
-#endif //PCSC_PROJECT_WAV_READER_H
+#include <filesystem>
+
+#include "data/sound.h"
+#include "io/reader.h"
+
+namespace signal_processing {
+class WavReader final : public Reader<Sound> {
+ public:
+  Sound Read(const std::filesystem::path& path) const override;
+};
+
+}  // namespace signal_processing
+
+#endif  // PCSC_PROJECT_IO_WAV_READER_H

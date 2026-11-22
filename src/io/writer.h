@@ -1,5 +1,5 @@
 /// @file
-/// @brief Abstract interface for the writer
+/// @brief Abstract interface for the writer.
 ///
 
 #ifndef PCSC_PROJECT_IO_WRITER_H_

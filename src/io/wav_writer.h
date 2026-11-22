@@ -1,8 +1,27 @@
-//
-// Created by Andrea Munno on 21/11/2026.
-//
+/// @file
+/// @brief Writer for WAV sound files.
 
-#ifndef PCSC_PROJECT_WAV_WRITER_H
-#define PCSC_PROJECT_WAV_WRITER_H
+#ifndef PCSC_PROJECT_IO_WAV_WRITER_H_
+#define PCSC_PROJECT_IO_WAV_WRITER_H_
 
-#endif //PCSC_PROJECT_WAV_WRITER_H
+#include <filesystem>
+
+#include "data/sound.h"
+#include "io/writer.h"
+
+namespace signal_processing {
+class WavWriter final : public Writer<Sound> {
+ public:
+  explicit WavWriter(OutOfRangePolicy policy = OutOfRangePolicy::kClamp,
+                     int bits_per_sample = 16);
+  void Write(const Sound& signal,
+             const std::filesystem::path& path) const override;
+
+ private:
+  OutOfRangePolicy policy_;
+  int bits_per_sample_;
+};
+
+}  // namespace signal_processing
+
+#endif  // PCSC_PROJECT_IO_WAV_WRITER_H_
