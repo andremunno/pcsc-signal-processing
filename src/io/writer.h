@@ -8,6 +8,15 @@
 #include <filesystem>
 
 namespace signal_processing {
+/// @brief Encodes the policy to use in case of out of range values in the
+/// signal
+enum class OutOfRangePolicy {
+  kClamp,    ///< Replaces values above or below the admissible range with the
+             ///< maximum or minimum value admitted
+  kRescale,  ///< Rescales all the values starting from the range observed in
+             ///< the signal
+};
+
 /// @brief An interface to write a signal to a file path
 ///
 /// @tparam T Type of the signal, e.g. Image or Sound
