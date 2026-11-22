@@ -1,8 +1,21 @@
-//
-// Created by Andrea Munno on 21/11/2026.
-//
+/// @file
+/// @brief Reader for PGM image files.
 
-#ifndef PCSC_PROJECT_PGM_READER_H
-#define PCSC_PROJECT_PGM_READER_H
+#ifndef PCSC_PROJECT_IO_PGM_READER_H_
+#define PCSC_PROJECT_IO_PGM_READER_H_
 
-#endif //PCSC_PROJECT_PGM_READER_H
+#include <filesystem>
+
+#include "data/image.h"
+#include "io/reader.h"
+
+namespace signal_processing {
+
+class PgmReader final : public Reader<Image> {
+ public:
+  Image Read(const std::filesystem::path& path) const override;
+};
+
+}  // namespace signal_processing
+
+#endif  // PCSC_PROJECT_IO_PGM_READER_H_
