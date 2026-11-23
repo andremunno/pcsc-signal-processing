@@ -22,6 +22,7 @@ namespace signal_processing {
 ///
 template <typename T, std::size_t N>
 class data {
+  static_assert(N > 0, "N must be greater than 0");
  public:
   explicit data(std::array<std::size_t, N> shape) : shape_(shape) {
     std::size_t num_elements =
@@ -30,30 +31,30 @@ class data {
     data_.resize(num_elements);
   }
 
-  T& operator()(std::array<std::size_t, N> index) {
+  T& operator()(const std::array<std::size_t, N>& index) {
     return data_[FlatIndex(index)];
   }
 
-  const T& operator()(std::array<std::size_t, N> index) const {
+  const T& operator()(const std::array<std::size_t, N>& index) const {
     return data_[FlatIndex(index)];
   }
 
-  const std::array<std::size_t, N>& shape() const { return shape_; }
+  [[nodiscard]] const std::array<std::size_t, N>& shape() const { return shape_; }
 
-  std::size_t size() const { return data_.size(); }
+  [[nodiscard]] std::size_t size() const { return data_.size(); }
 
-  std::span<T> values() { return std::span<T>(data_); }
+  [[nodiscard]] std::span<T> values() { return std::span<T>(data_); }
 
-  std::span<const T> values() const { return std::span<const T>(data_); }
+  [[nodiscard]] std::span<const T> values() const { return std::span<const T>(data_); }
 
-  std::span<T> Line(std::array<std::size_t, N - 1> index) {
+  [[nodiscard]] std::span<T> Line(const std::array<std::size_t, N - 1>& index) {
     std::array<std::size_t, N> full_index{};
     std::copy(index.begin(), index.end(), full_index.begin());
     std::size_t start = FlatIndex(full_index);
     return values().subspan(start, shape_[N - 1]);
   }
 
-  std::span<const T> Line(std::array<std::size_t, N - 1> index) const {
+  [[nodiscard]] std::span<const T> Line(const std::array<std::size_t, N - 1>& index) const {
     std::array<std::size_t, N> full_index{};
     std::copy(index.begin(), index.end(), full_index.begin());
     std::size_t start = FlatIndex(full_index);
@@ -71,20 +72,14 @@ class data {
  private:
   std::vector<T> data_;
   std::array<std::size_t, N> shape_;
-  /// TODO: replace FlatIndex with O(N) Horner's scheme instead of O(N^2) loop
-  std::size_t FlatIndex(std::array<std::size_t, N> index) const {
+
+  std::size_t FlatIndex(const std::array<std::size_t, N>& index) const {
     std::size_t position = 0;
     for (std::size_t j = 0; j < N; j++) {
-      std::size_t adder = 1;
-      for (std::size_t k = j + 1; k < N; k++) {
-        adder *= shape_[k];
-      }
-      position += (adder * index[j]);
+      position = position * shape_[j] + index[j];
     }
     return position;
   }
 };
-
 }  // namespace signal_processing
-
 #endif  // PCSC_PROJECT_DATA_H_
