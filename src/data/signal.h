@@ -9,7 +9,7 @@
 #include <utility>
 #include <vector>
 
-#include "data.h"
+#include "data/data.h"
 
 namespace signal_processing {
 template <std::size_t N>
@@ -19,15 +19,15 @@ class Signal {
  public:
   static constexpr std::size_t kDimension = N;
 
-  explicit Signal(std::vector<data<double, N> > channels)
+  explicit Signal(std::vector<Data<double, N> > channels)
       : channels_(std::move(channels)) {}
 
-  data<double, N> &channel(std::size_t i) {
+  Data<double, N> &channel(std::size_t i) {
     assert(i < num_channels());
     return channels_[i];
   }
 
-  const data<double, N> &channel(std::size_t i) const {
+  const Data<double, N> &channel(std::size_t i) const {
     assert(i < num_channels());
     return channels_[i];
   }
@@ -35,7 +35,7 @@ class Signal {
   std::size_t num_channels() const { return channels_.size(); }
 
  private:
-  std::vector<data<double, N> > channels_;
+  std::vector<Data<double, N> > channels_;
 };
 
 }  // namespace signal_processing

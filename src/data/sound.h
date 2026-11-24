@@ -8,13 +8,13 @@
 #include <utility>
 #include <vector>
 
-#include "signal.h"
+#include "data/signal.h"
 
 namespace signal_processing {
-class Sound : public signal<1> {
+class Sound : public Signal<1> {
  public:
-  explicit Sound(std::vector<data<double, 1>> channels, const int sample_rate)
-      : signal<1>(std::move(channels)), sample_rate_(sample_rate) {}
+  explicit Sound(std::vector<Data<double, 1>> channels, const int sample_rate)
+      : Signal<1>(std::move(channels)), sample_rate_(sample_rate) {}
   int sample_rate() const { return sample_rate_; }
 
  private:

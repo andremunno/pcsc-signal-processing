@@ -7,13 +7,13 @@
 #include <utility>
 #include <vector>
 
-#include "signal.h"
+#include "data/signal.h"
 
 namespace signal_processing {
-class Image : public signal<2> {
+class Image : public Signal<2> {
  public:
-  explicit Image(std::vector<data<double, 2>> channels)
-      : signal<2>(std::move(channels)) {}
+  explicit Image(std::vector<Data<double, 2>> channels)
+      : Signal<2>(std::move(channels)) {}
 };
 
 }  // namespace signal_processing
