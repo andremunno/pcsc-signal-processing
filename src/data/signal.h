@@ -13,29 +13,31 @@
 
 namespace signal_processing {
 template <std::size_t N>
-class signal {
+class Signal {
   static_assert(N > 0, "N must be greater than 0");
 
  public:
   static constexpr std::size_t kDimension = N;
 
-  explicit signal(std::vector<data<double, N> > channels)
+  explicit Signal(std::vector<data<double, N> > channels)
       : channels_(std::move(channels)) {}
 
-  [[nodiscard]] data<double, N> &channel(std::size_t i) {
+  data<double, N> &channel(std::size_t i) {
     assert(i < num_channels());
     return channels_[i];
   }
 
-  [[nodiscard]] const data<double, N> &channel(std::size_t i) const {
+  const data<double, N> &channel(std::size_t i) const {
     assert(i < num_channels());
     return channels_[i];
   }
 
-  [[nodiscard]] std::size_t num_channels() const { return channels_.size(); }
+  std::size_t num_channels() const { return channels_.size(); }
 
  private:
   std::vector<data<double, N> > channels_;
 };
+
 }  // namespace signal_processing
+
 #endif  // PCSC_PROJECT_SIGNAL_H

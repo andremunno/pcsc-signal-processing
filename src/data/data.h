@@ -21,10 +21,11 @@ namespace signal_processing {
 /// a rank 3 Tensor
 ///
 template <typename T, std::size_t N>
-class data {
+class Data {
   static_assert(N > 0, "N must be greater than 0");
+
  public:
-  explicit data(std::array<std::size_t, N> shape) : shape_(shape) {
+  explicit Data(std::array<std::size_t, N> shape) : shape_(shape) {
     std::size_t num_elements =
         std::accumulate(std::begin(shape), std::end(shape), std::size_t{1},
                         std::multiplies<>());
@@ -39,22 +40,22 @@ class data {
     return data_[FlatIndex(index)];
   }
 
-  [[nodiscard]] const std::array<std::size_t, N>& shape() const { return shape_; }
+  const std::array<std::size_t, N>& shape() const { return shape_; }
 
-  [[nodiscard]] std::size_t size() const { return data_.size(); }
+  std::size_t size() const { return data_.size(); }
 
-  [[nodiscard]] std::span<T> values() { return std::span<T>(data_); }
+  std::span<T> values() { return std::span<T>(data_); }
 
-  [[nodiscard]] std::span<const T> values() const { return std::span<const T>(data_); }
+  std::span<const T> values() const { return std::span<const T>(data_); }
 
-  [[nodiscard]] std::span<T> Line(const std::array<std::size_t, N - 1>& index) {
+  std::span<T> Line(const std::array<std::size_t, N - 1>& index) {
     std::array<std::size_t, N> full_index{};
     std::copy(index.begin(), index.end(), full_index.begin());
     std::size_t start = FlatIndex(full_index);
     return values().subspan(start, shape_[N - 1]);
   }
 
-  [[nodiscard]] std::span<const T> Line(const std::array<std::size_t, N - 1>& index) const {
+  std::span<const T> Line(const std::array<std::size_t, N - 1>& index) const {
     std::array<std::size_t, N> full_index{};
     std::copy(index.begin(), index.end(), full_index.begin());
     std::size_t start = FlatIndex(full_index);
@@ -82,4 +83,5 @@ class data {
   }
 };
 }  // namespace signal_processing
+
 #endif  // PCSC_PROJECT_DATA_H_
