@@ -12,3 +12,4 @@ add_library(io STATIC
 )
 target_link_libraries(io PUBLIC data)
 target_compile_options(io PRIVATE -Wall -Wextra -Wpedantic)
+target_include_directories(io SYSTEM PRIVATE ${dr_libs_SOURCE_DIR})
