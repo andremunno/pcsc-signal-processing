@@ -1,3 +1,136 @@
-//
-// Created by Andrea Munno on 21/11/2026.
-//
+/// @file
+/// @brief
+
+#include "io/wav_writer.h"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <filesystem>
+#include <span>
+#include <stdexcept>
+#include <string>
+#include <vector>
+#include "data/sound.h"
+#include "dr_wav.h"
+#include "writer.h"
+
+namespace signal_processing {
+
+namespace {
+constexpr std::array<int, 3> kValidBitsPerSample{16, 24, 32};
+
+bool IsQuieter(double a, double b) { return std::abs(a) < std::abs(b); }
+
+double ComputeScale(const Sound& sound, OutOfRangePolicy policy) {
+  double peak = 0.0;
+  for (std::size_t c = 0; c < sound.num_channels(); ++c) {
+    const std::span<const double> values = sound.channel(c).values();
+    const bool all_finite =
+        std::all_of(values.begin(), values.end(),
+                    [](double value) { return std::isfinite(value); });
+    if (!all_finite) {
+      throw std::invalid_argument(
+          "Cannot write a WAV with NaN or infinite samples");
+    }
+    if (!values.empty()) {
+      const auto loudest =
+          std::max_element(values.begin(), values.end(), IsQuieter);
+      peak = std::max(peak, std::abs(*loudest));
+    }
+  }
+
+  double scale = 1.0;
+  switch (policy) {
+    case OutOfRangePolicy::kClamp:
+      break;
+    case OutOfRangePolicy::kRescale:
+      if (peak > 0.0) {
+        scale = 1.0 / peak;
+      }
+      break;
+  }
+  return scale;
+}
+
+std::vector<unsigned char> EncodeSamples(const Sound& sound,
+                                         OutOfRangePolicy policy,
+                                         int bits_per_sample) {
+  const double scale = ComputeScale(sound, policy);
+  const std::size_t num_channels = sound.num_channels();
+  const std::size_t num_frames = sound.channel(0).size();
+  const std::size_t bytes_per_sample =
+      static_cast<std::size_t>(bits_per_sample / 8);
+  const std::int64_t max_int = (std::int64_t{1} << (bits_per_sample - 1)) - 1;
+  std::vector<unsigned char> bytes(num_frames * num_channels *
+                                   bytes_per_sample);
+  for (std::size_t k = 0; k < num_frames; ++k) {
+    for (std::size_t c = 0; c < num_channels; ++c) {
+      const double normalized =
+          std::clamp(sound.channel(c)({k}) * scale, -1.0, 1.0);
+      const auto quantized =
+          static_cast<std::int32_t>(std::lround(normalized * max_int));
+      const std::size_t first_byte_position =
+          (k * num_channels + c) * bytes_per_sample;
+      for (std::size_t b = 0; b < bytes_per_sample; ++b) {
+        bytes[first_byte_position + b] =
+            static_cast<unsigned char>((quantized >> (8 * b)) & 0xFF);
+      }
+    }
+  }
+  return bytes;
+}
+}  // namespace
+
+WavWriter::WavWriter(OutOfRangePolicy policy, int bits_per_sample)
+    : policy_(policy), bits_per_sample_(bits_per_sample) {
+  if (std::find(kValidBitsPerSample.begin(), kValidBitsPerSample.end(),
+                bits_per_sample) == kValidBitsPerSample.end()) {
+    throw std::invalid_argument(
+        "WAV bits_per_sample must be 16, 24 or 32, got " +
+        std::to_string(bits_per_sample));
+  }
+}
+
+void WavWriter::Write(const Sound& signal,
+                      const std::filesystem::path& path) const {
+  if (signal.num_channels() == 0) {
+    throw std::invalid_argument("Cannot write a WAV with no channels");
+  }
+  if (signal.sample_rate() <= 0) {
+    throw std::invalid_argument("WAV sample rate must be positive, got " +
+                                std::to_string(signal.sample_rate()));
+  }
+
+  const std::size_t num_frames = signal.channel(0).size();
+
+  for (std::size_t c = 1; c < signal.num_channels(); ++c) {
+    if (signal.channel(c).size() != num_frames) {
+      throw std::invalid_argument(
+          "Channels must have the same number of samples");
+    }
+  }
+  const std::vector<unsigned char> bytes =
+      EncodeSamples(signal, policy_, bits_per_sample_);
+  drwav_data_format format;
+  format.container = drwav_container_riff;
+  format.format = DR_WAVE_FORMAT_PCM;
+  format.channels = static_cast<drwav_uint32>(signal.num_channels());
+  format.sampleRate = static_cast<drwav_uint32>(signal.sample_rate());
+  format.bitsPerSample = static_cast<drwav_uint32>(bits_per_sample_);
+  drwav wav;
+  if (!drwav_init_file_write(&wav, path.string().c_str(), &format, nullptr)) {
+    throw std::runtime_error("Could not write WAV file in " + path.string());
+  }
+  const drwav_uint64 frames_written =
+      drwav_write_pcm_frames(&wav, num_frames, bytes.data());
+  drwav_uninit(&wav);
+  if (frames_written != num_frames) {
+    throw std::runtime_error("Could not write all samples to WAV file: " +
+                             path.string());
+  }
+}
+
+}  // namespace signal_processing
