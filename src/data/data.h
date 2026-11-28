@@ -10,6 +10,7 @@
 #include <numeric>
 #include <span>
 #include <vector>
+#include <cassert>
 
 #include "data/scalar.h"
 
@@ -45,6 +46,12 @@ class Data {
   const std::array<std::size_t, N>& shape() const { return shape_; }
 
   std::size_t size() const { return data_.size(); }
+
+  std::size_t Stride(std::size_t axis) const {
+    assert(axis < N);
+    return std::accumulate(shape_.begin() + axis + 1, shape_.end(),
+                           std::size_t{1}, std::multiplies<>());
+  }
 
   std::span<T> values() { return std::span<T>(data_); }
 
