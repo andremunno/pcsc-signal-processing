@@ -4,6 +4,6 @@ add_subdirectory(processing)
 add_subdirectory(analysis)
 add_subdirectory(orchestration)
 
-add_executable(main main.cpp)
+#add_executable(main main.cpp)
 
-target_link_libraries(main PRIVATE orchestration)
+#target_link_libraries(main PRIVATE orchestration)

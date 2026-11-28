@@ -11,6 +11,8 @@
 #include <span>
 #include <vector>
 
+#include "data/scalar.h"
+
 namespace signal_processing {
 
 /// @tparam T : type of the entries of the data (couplex double, double, float,
@@ -20,7 +22,7 @@ namespace signal_processing {
 /// output. It is a flattened version of the original object. Ex: make the image
 /// a rank 3 Tensor
 ///
-template <typename T, std::size_t N>
+template <Scalar T, std::size_t N>
 class Data {
   static_assert(N > 0, "N must be greater than 0");
 
