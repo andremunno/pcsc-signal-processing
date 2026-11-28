@@ -1,0 +1,323 @@
+@startuml
+' ============================================================
+'  signal_processing — class design (v3: templated on sample type T
+'  and on dimension N)
+'  Convention: std:: omitted in types (size_t = std::size_t,
+'  complex<T> = std::complex<T>, path = std::filesystem::path, ...)
+' ============================================================
+
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam linetype polyline
+skinparam nodesep 40
+skinparam ranksep 60
+hide empty members
+hide circle
+
+title namespace signal_processing
+
+legend top right
+  Types: std:: omitted (size_t, vector, array, span, string, complex, path)
+  T = sample type, constrained by std::floating_point (float, double)
+  N = number of dimensions (compile-time constant)
+  S = signal type (Image<T> or Sound<T>)
+  —— inheritance     ..> uses / creates     *—— composition
+endlegend
+
+' ===================== DATA =====================
+package "Data family" #F2F7FF {
+
+  class "Scalar<T>" as Scalar <<concept>> {
+    std::floating_point<T>
+    or T = complex<float | double | long double>
+  }
+
+  class "Data<Scalar T, N>" as Data {
+    - data_ : vector<T>
+    - shape_ : array<size_t, N>
+    --
+    + Data(shape : array<size_t, N>)
+    + operator()(index : const array<size_t, N>&) : T&
+    + operator()(index : const array<size_t, N>&) const : const T&
+    + shape() const : const array<size_t, N>&
+    + size() const : size_t
+    + values() : span<T>
+    + values() const : span<const T>
+    + Line(prefix : const array<size_t, N-1>&) : span<T>
+    + Line(prefix : const array<size_t, N-1>&) const : span<const T>
+    + begin() / end() : vector<T>::iterator
+    + begin() / end() const : vector<T>::const_iterator
+  }
+
+  class "Signal<floating_point T, N>" as Signal {
+    - channels_ : vector<Data<T, N>>
+    --
+    + {static} kDimension : size_t = N
+    + Signal(channels : vector<Data<T, N>>)
+    + num_channels() const : size_t
+    + channel(i : size_t) : Data<T, N>&
+    + channel(i : size_t) const : const Data<T, N>&
+  }
+
+  class "Image<floating_point T = double>" as Image {
+    + Image(channels : vector<Data<T, 2>>)
+  }
+
+  class "Sound<floating_point T = double>" as Sound {
+    - sample_rate_ : int
+    --
+    + Sound(channels : vector<Data<T, 1>>, sample_rate : int)
+    + sample_rate() const : int
+  }
+
+  class "Spectrum<floating_point T, N>" as Spectrum {
+    + Spectrum(shape : array<size_t, N>)
+    + {static} FromSignal(signal : const Data<T, N>&) : Spectrum<T, N>
+    + ToSignal() const : Data<T, N>
+    + Magnitude() const : Data<T, N>
+    + Phase() const : Data<T, N>
+    + Frequency(axis : size_t, k : size_t) const : T
+  }
+
+  class Series {
+    - x_values_ : vector<double>
+    - y_values_ : vector<double>
+    - labels_ : PlotLabels
+    --
+    + Series(x_values, y_values : vector<double>, labels : PlotLabels)
+    + x_values() const : span<const double>
+    + y_values() const : span<const double>
+    + labels() const : const PlotLabels&
+  }
+
+  struct PlotLabels {
+    + title : string
+    + x_label : string
+    + y_label : string
+  }
+
+  Data     ..> Scalar   : constrained by
+  Signal   *-- Data     : channels
+  Signal   <|-- Image   : N = 2
+  Signal   <|-- Sound   : N = 1
+  Data     <|-- Spectrum : element = complex<T>
+  Series   *-- PlotLabels
+}
+
+' ===================== I/O =====================
+package "Input / Output files" #F4FFF2 {
+
+  abstract class "Reader<S>" as Reader {
+    + virtual ~Reader()
+    {abstract} + Read(path : const path&) const : S
+  }
+
+  abstract class "Writer<S>" as Writer {
+    + virtual ~Writer()
+    {abstract} + Write(signal : const S&, path : const path&) const : void
+  }
+
+  enum OutOfRangePolicy {
+    kClamp
+    kRescale
+  }
+
+  class "PgmReader<T = double>" as PgmReader <<final>> {
+    + Read(path : const path&) const : Image<T>
+  }
+
+  class "WavReader<T = double>" as WavReader <<final>> {
+    + Read(path : const path&) const : Sound<T>
+  }
+
+  class "PgmWriter<T = double>" as PgmWriter <<final>> {
+    - policy_ : OutOfRangePolicy
+    - max_value_ : int
+    --
+    + PgmWriter(policy = kClamp, max_value : int = 255)
+    + Write(signal : const Image<T>&, path : const path&) const : void
+  }
+
+  class "WavWriter<T = double>" as WavWriter <<final>> {
+    - policy_ : OutOfRangePolicy
+    - bits_per_sample_ : int
+    --
+    + WavWriter(policy = kClamp, bits_per_sample : int = 16)
+    + Write(signal : const Sound<T>&, path : const path&) const : void
+  }
+
+  Reader <|-- PgmReader : S = Image<T>
+  Reader <|-- WavReader : S = Sound<T>
+  Writer <|-- PgmWriter : S = Image<T>
+  Writer <|-- WavWriter : S = Sound<T>
+  PgmWriter ..> OutOfRangePolicy : uses
+  WavWriter ..> OutOfRangePolicy : uses
+}
+
+' ===================== PROCESSING =====================
+package "Processing" #FFF8F0 {
+
+  class fft <<namespace>> {
+    + Forward1D<T>(data : span<complex<T>>) : void
+    + Inverse1D<T>(data : span<complex<T>>) : void
+    + Forward<T, N>(data : Data<complex<T>, N>&) : void
+    + Inverse<T, N>(data : Data<complex<T>, N>&) : void
+    .. N-D = 1-D transform along each axis, ..
+    .. compile-time recursion on N (if constexpr) ..
+  }
+
+  abstract class "Filter<T, N>" as Filter {
+    + virtual ~Filter()
+    {abstract} + Apply(signal : Data<T, N>&) const : void
+  }
+
+  class "FourierFilter<T, N>" as FourierFilter {
+    - mask_ : unique_ptr<Mask<T>>
+    --
+    + FourierFilter(mask : unique_ptr<Mask<T>>)
+    + Apply(signal : Data<T, N>&) const : void
+  }
+
+  class "SobelFilter<T>" as SobelFilter {
+    + Apply(signal : Data<T, 2>&) const : void
+  }
+
+  class "MedianFilter<T, N>" as MedianFilter {
+    - window_size_ : size_t
+    --
+    + MedianFilter(window_size : size_t)
+    + Apply(signal : Data<T, N>&) const : void
+  }
+
+  abstract class "Mask<T>" as Mask {
+    + virtual ~Mask()
+    {abstract} + Gain(frequency : T) const : T
+  }
+
+  class "LowPassMask<T>" as LowPassMask {
+    - cutoff_ : T
+    --
+    + LowPassMask(cutoff : T)
+  }
+
+  class "HighPassMask<T>" as HighPassMask {
+    - cutoff_ : T
+    --
+    + HighPassMask(cutoff : T)
+  }
+
+  class "GaussianMask<T>" as GaussianMask {
+    - sigma_ : T
+    --
+    + GaussianMask(sigma : T)
+  }
+
+  Filter <|-- FourierFilter : T, N
+  Filter <|-- SobelFilter   : T, N = 2
+  Filter <|-- MedianFilter  : T, N
+  Mask <|-- LowPassMask
+  Mask <|-- HighPassMask
+  Mask <|-- GaussianMask
+  FourierFilter *-- Mask
+}
+
+' ===================== ANALYSIS / PLOT =====================
+package "Analysis & visualisation" #FBF2FF {
+
+  abstract class "Analysis<T>" as Analysis {
+    + virtual ~Analysis()
+    {abstract} + Compute(values : span<const T>) const : Series
+  }
+
+  class "HistogramAnalysis<T>" as HistogramAnalysis {
+    - num_bins_ : size_t
+    --
+    + HistogramAnalysis(num_bins : size_t)
+  }
+
+  abstract class Output {
+    + virtual ~Output()
+    {abstract} + Show(series : const Series&) const : void
+  }
+  class GnuplotOutput
+
+  Analysis <|-- HistogramAnalysis
+  Output   <|-- GnuplotOutput
+}
+
+' ===================== ORCHESTRATION =====================
+package "Orchestration" #F5F5F5 {
+
+  struct Config {
+    + input_path : string
+    + output_path : string
+    + filters : vector<FilterSpec>
+    + histogram_bins : size_t
+    + plot : bool
+  }
+
+  struct FilterSpec {
+    + name : string
+    + parameter : double
+  }
+
+  class config <<namespace>> {
+    + ParseArguments(argc : int, argv : char**) : Config
+  }
+
+  class factory <<namespace>> {
+    + MakeFilter<T, N>(spec : const FilterSpec&) : unique_ptr<Filter<T, N>>
+    + MakeMask<T>(name : string, parameter : T) : unique_ptr<Mask<T>>
+  }
+
+  class "Pipeline<S>" as Pipeline {
+    - reader_ : unique_ptr<Reader<S>>
+    - writer_ : unique_ptr<Writer<S>>
+    - filters_ : vector<unique_ptr<Filter<T, S::kDimension>>>
+    - analysis_ : unique_ptr<Analysis<T>>
+    - output_ : unique_ptr<Output>
+    --
+    + Pipeline(config : const Config&)
+    + Run() const : void
+  }
+
+  Config *-- FilterSpec
+  config ..> Config : creates
+}
+
+' ===================== EXTERNAL LIBRARIES =====================
+package "External libraries" #EEEEEE {
+  class dr_wav <<library>>
+  class "gnuplot-iostream" as gnuplot <<library>>
+}
+
+' ===================== DEPENDENCIES =====================
+PgmReader ..> Image : creates
+WavReader ..> Sound : creates
+PgmWriter ..> Image : uses
+WavWriter ..> Sound : uses
+WavReader ..> dr_wav : uses
+WavWriter ..> dr_wav : uses
+
+Filter        ..> Data     : uses
+FourierFilter ..> Spectrum : uses
+Spectrum      ..> fft      : uses
+fft           ..> Data     : uses
+
+Analysis ..> Series : creates
+Output   ..> Series : uses
+GnuplotOutput ..> gnuplot : uses
+
+Pipeline *-- Reader
+Pipeline *-- Writer
+Pipeline *-- Filter
+Pipeline *-- Analysis
+Pipeline *-- Output
+Pipeline ..> Signal  : uses
+Pipeline ..> factory : uses
+Pipeline ..> Config  : uses
+factory  ..> Filter  : creates
+factory  ..> Mask    : creates
+
+@enduml
