@@ -23,7 +23,8 @@ void WriteHeader(std::ostream& output, std::size_t height, std::size_t width,
   output << "P5\n" << width << ' ' << height << '\n' << max_value << '\n';
 }
 
-std::vector<unsigned char> EncodePixels(std::span<const double> values,
+template <std::floating_point T>
+std::vector<unsigned char> EncodePixels(std::span<const T> values,
                                         OutOfRangePolicy policy,
                                         int max_value) {
   if (values.empty()) {
@@ -31,27 +32,27 @@ std::vector<unsigned char> EncodePixels(std::span<const double> values,
   }
   const bool all_finite =
       std::all_of(values.begin(), values.end(),
-                  [](double value) { return std::isfinite(value); });
+                  [](T value) { return std::isfinite(value); });
   if (!all_finite) {
     throw std::invalid_argument(
         "Cannot write a PGM with NaN or infinite values");
   }
 
-  double offset = 0.0;
-  double scale = 1.0;
+  T offset = T{0};
+  T scale = T{1};
   switch (policy) {
     case OutOfRangePolicy::kClamp:
       break;
     case OutOfRangePolicy::kRescale: {
       const auto [min_it, max_it] =
           std::minmax_element(values.begin(), values.end());
-      const double range = *max_it - *min_it;
+      const T range = *max_it - *min_it;
       offset = *min_it;
 
-      if (range > 0.0) {
-        scale = 1.0 / range;
+      if (range > T{0}) {
+        scale = T{1} / range;
       } else {
-        scale = 0.0;
+        scale = T{0};
       }
       break;
     }
@@ -63,8 +64,8 @@ std::vector<unsigned char> EncodePixels(std::span<const double> values,
   }
   std::vector<unsigned char> bytes(values.size() * bytes_per_pixel);
   for (std::size_t k = 0; k < values.size(); ++k) {
-    const double normalized =
-        std::clamp((values[k] - offset) * scale, 0.0, 1.0);
+    const T normalized =
+        std::clamp((values[k] - offset) * scale, T{0}, T{1});
     const long quantized = std::lround(normalized * max_value);
     if (bytes_per_pixel == 1) {
       bytes[k] = static_cast<unsigned char>(quantized);
@@ -78,7 +79,8 @@ std::vector<unsigned char> EncodePixels(std::span<const double> values,
 
 }  // namespace
 
-PgmWriter::PgmWriter(OutOfRangePolicy policy, int max_value)
+template <std::floating_point T>
+PgmWriter<T>::PgmWriter(OutOfRangePolicy policy, int max_value)
     : policy_(policy), max_value_(max_value) {
   if (max_value < 1 || max_value > 65535) {
     throw std::invalid_argument("PGM max_value must be in [1, 65535], got " +
@@ -86,14 +88,15 @@ PgmWriter::PgmWriter(OutOfRangePolicy policy, int max_value)
   }
 }
 
-void PgmWriter::Write(const Image& signal,
+template <std::floating_point T>
+void PgmWriter<T>::Write(const Image<T>& signal,
                       const std::filesystem::path& path) const {
   if (signal.num_channels() != 1) {
     throw std::invalid_argument(
         "PGM supports only single-channel (grayscale) images, got " +
         std::to_string(signal.num_channels()) + " channels");
   }
-  const Data<double, 2>& channel = signal.channel(0);
+  const Data<T, 2>& channel = signal.channel(0);
   const auto [height, width] = channel.shape();
 
   const std::vector<unsigned char> bytes =
@@ -112,4 +115,6 @@ void PgmWriter::Write(const Image& signal,
   }
 }
 
+template class PgmWriter<float>;
+template class PgmWriter<double>;
 }  // namespace signal_processing

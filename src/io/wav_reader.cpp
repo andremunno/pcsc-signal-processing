@@ -24,7 +24,8 @@ struct DrWavFree {
 };
 }  // namespace
 
-Sound WavReader::Read(const std::filesystem::path& path) const {
+template <std::floating_point T>
+Sound<T> WavReader<T>::Read(const std::filesystem::path& path) const {
   unsigned int num_channels = 0;
   unsigned int sample_rate = 0;
   drwav_uint64 frame_count = 0;
@@ -38,11 +39,11 @@ Sound WavReader::Read(const std::filesystem::path& path) const {
     throw std::runtime_error("Could not read WAV file: " + path.string());
   }
 
-  std::vector<Data<double, 1>> channels;
+  std::vector<Data<T, 1>> channels;
   channels.reserve(num_channels);
   const std::size_t num_frames = static_cast<std::size_t>(frame_count);
   for (unsigned int c = 0; c < num_channels; ++c) {
-    channels.push_back(Data<double, 1>({num_frames}));
+    channels.push_back(Data<T, 1>({num_frames}));
   }
   for (std::size_t k = 0; k < num_frames; ++k) {
     for (unsigned int c = 0; c < num_channels; ++c) {
@@ -50,7 +51,9 @@ Sound WavReader::Read(const std::filesystem::path& path) const {
     }
   }
 
-  return Sound(std::move(channels), static_cast<int>(sample_rate));
+  return Sound<T>(std::move(channels), static_cast<int>(sample_rate));
 }
 
+template class WavReader<float>;
+template class WavReader<double>;
 }  // namespace signal_processing

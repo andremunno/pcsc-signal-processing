@@ -10,11 +10,12 @@
 #include "io/reader.h"
 
 namespace signal_processing {
-class WavReader final : public Reader<Sound> {
+template <std::floating_point T = double>
+class WavReader final : public Reader<Sound<T>> {
  public:
-  Sound Read(const std::filesystem::path& path) const override;
+  Sound<T> Read(const std::filesystem::path& path) const override;
 };
 
 }  // namespace signal_processing
 
-#endif  // PCSC_PROJECT_IO_WAV_READER_H
+#endif  // PCSC_PROJECT_IO_WAV_READER_H_

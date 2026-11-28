@@ -58,19 +58,23 @@ PgmHeader ReadHeader(std::istream& read_file) {
     throw std::runtime_error("Invalid max val");
   return header;
 }
+
+template <std::floating_point T>
 void ReadAsciiPixels(std::istream& read_file, const PgmHeader& header,
-                     std::span<double> pixels) {
-  for (double& pixel : pixels) {
+                     std::span<T> pixels) {
+  for (T& pixel : pixels) {
     int value = 0;
     read_file >> value;
     if (read_file.fail()) throw std::runtime_error("Invalid PGM entrance");
     if (value < 0 || value > header.max_value)
       throw std::runtime_error("PGM pixel value out of range");
-    pixel = static_cast<double>(value) / header.max_value;
+    pixel = static_cast<T>(value) / header.max_value;
   }
 }
+
+template <std::floating_point T>
 void ReadBinaryPixels(std::istream& read_file, const PgmHeader& header,
-                      std::span<double> pixels) {
+                      std::span<T> pixels) {
   int bytes_per_pixel = 1;
   if (header.max_value > 255) bytes_per_pixel = 2;
   std::vector<unsigned char> buffer(pixels.size() * bytes_per_pixel);
@@ -89,19 +93,20 @@ void ReadBinaryPixels(std::istream& read_file, const PgmHeader& header,
     if (value > header.max_value) {
       throw std::runtime_error("PGM pixel value out of range");
     }
-    pixels[k] = static_cast<double>(value) / header.max_value;
+    pixels[k] = static_cast<T>(value) / header.max_value;
   }
 }
 
 }  // namespace
 
-Image PgmReader::Read(const std::filesystem::path& path) const {
+template <std::floating_point T>
+Image<T> PgmReader<T>::Read(const std::filesystem::path& path) const {
   std::ifstream read_file(path, std::ios::binary);
   if (!read_file.is_open())
     throw std::runtime_error("Could not open file: " + path.string());
 
   const PgmHeader header = ReadHeader(read_file);
-  Data<double, 2> channel({static_cast<std::size_t>(header.height),
+  Data<T, 2> channel({static_cast<std::size_t>(header.height),
                            static_cast<std::size_t>(header.width)});
 
   if (header.format == "P2")
@@ -109,10 +114,12 @@ Image PgmReader::Read(const std::filesystem::path& path) const {
   else
     ReadBinaryPixels(read_file, header, channel.values());
 
-  std::vector<Data<double, 2>> channels;
+  std::vector<Data<T, 2>> channels;
   channels.push_back(std::move(channel));
 
-  return Image(std::move(channels));
+  return Image<T>(std::move(channels));
 }
 
+template class PgmReader<float>;
+template class PgmReader<double>;
 }  // namespace signal_processing

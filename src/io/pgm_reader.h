@@ -10,10 +10,10 @@
 #include "io/reader.h"
 
 namespace signal_processing {
-
-class PgmReader final : public Reader<Image> {
+template <std::floating_point T = double>
+class PgmReader final : public Reader<Image<T>> {
  public:
-  Image Read(const std::filesystem::path& path) const override;
+  Image<T> Read(const std::filesystem::path& path) const override;
 };
 
 }  // namespace signal_processing

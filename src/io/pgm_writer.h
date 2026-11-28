@@ -10,11 +10,12 @@
 #include "io/writer.h"
 
 namespace signal_processing {
-class PgmWriter final : public Writer<Image> {
+template <std::floating_point T = double>
+class PgmWriter final : public Writer<Image<T>> {
  public:
   explicit PgmWriter(OutOfRangePolicy policy = OutOfRangePolicy::kClamp,
                      int max_value = 255);
-  void Write(const Image& signal,
+  void Write(const Image<T>& signal,
              const std::filesystem::path& path) const override;
 
  private:

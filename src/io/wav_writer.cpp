@@ -22,43 +22,46 @@ namespace signal_processing {
 namespace {
 constexpr std::array<int, 3> kValidBitsPerSample{16, 24, 32};
 
-bool IsQuieter(double a, double b) { return std::abs(a) < std::abs(b); }
+template <std::floating_point T>
+bool IsQuieter(T a, T b) { return std::abs(a) < std::abs(b); }
 
-double ComputeScale(const Sound& sound, OutOfRangePolicy policy) {
-  double peak = 0.0;
+template <std::floating_point T>
+T ComputeScale(const Sound<T>& sound, OutOfRangePolicy policy) {
+  T peak = 0.0;
   for (std::size_t c = 0; c < sound.num_channels(); ++c) {
-    const std::span<const double> values = sound.channel(c).values();
+    const std::span<const T> values = sound.channel(c).values();
     const bool all_finite =
         std::all_of(values.begin(), values.end(),
-                    [](double value) { return std::isfinite(value); });
+                    [](T value) { return std::isfinite(value); });
     if (!all_finite) {
       throw std::invalid_argument(
           "Cannot write a WAV with NaN or infinite samples");
     }
     if (!values.empty()) {
       const auto loudest =
-          std::max_element(values.begin(), values.end(), IsQuieter);
+          std::max_element(values.begin(), values.end(), IsQuieter<T>);
       peak = std::max(peak, std::abs(*loudest));
     }
   }
 
-  double scale = 1.0;
+  T scale = T{1};
   switch (policy) {
     case OutOfRangePolicy::kClamp:
       break;
     case OutOfRangePolicy::kRescale:
       if (peak > 0.0) {
-        scale = 1.0 / peak;
+        scale = T{1} / peak;
       }
       break;
   }
   return scale;
 }
 
-std::vector<unsigned char> EncodeSamples(const Sound& sound,
+template <std::floating_point T>
+std::vector<unsigned char> EncodeSamples(const Sound<T>& sound,
                                          OutOfRangePolicy policy,
                                          int bits_per_sample) {
-  const double scale = ComputeScale(sound, policy);
+  const T scale = ComputeScale(sound, policy);
   const std::size_t num_channels = sound.num_channels();
   const std::size_t num_frames = sound.channel(0).size();
   const std::size_t bytes_per_sample =
@@ -68,8 +71,8 @@ std::vector<unsigned char> EncodeSamples(const Sound& sound,
                                    bytes_per_sample);
   for (std::size_t k = 0; k < num_frames; ++k) {
     for (std::size_t c = 0; c < num_channels; ++c) {
-      const double normalized =
-          std::clamp(sound.channel(c)({k}) * scale, -1.0, 1.0);
+      const T normalized =
+          std::clamp(sound.channel(c)({k}) * scale, T{-1}, T{1});
       const auto quantized =
           static_cast<std::int32_t>(std::lround(normalized * max_int));
       const std::size_t first_byte_position =
@@ -84,7 +87,8 @@ std::vector<unsigned char> EncodeSamples(const Sound& sound,
 }
 }  // namespace
 
-WavWriter::WavWriter(OutOfRangePolicy policy, int bits_per_sample)
+template <std::floating_point T>
+WavWriter<T>::WavWriter(OutOfRangePolicy policy, int bits_per_sample)
     : policy_(policy), bits_per_sample_(bits_per_sample) {
   if (std::find(kValidBitsPerSample.begin(), kValidBitsPerSample.end(),
                 bits_per_sample) == kValidBitsPerSample.end()) {
@@ -94,7 +98,8 @@ WavWriter::WavWriter(OutOfRangePolicy policy, int bits_per_sample)
   }
 }
 
-void WavWriter::Write(const Sound& signal,
+template <std::floating_point T>
+void WavWriter<T>::Write(const Sound<T>& signal,
                       const std::filesystem::path& path) const {
   if (signal.num_channels() == 0) {
     throw std::invalid_argument("Cannot write a WAV with no channels");
@@ -133,4 +138,6 @@ void WavWriter::Write(const Sound& signal,
   }
 }
 
+template class WavWriter<float>;
+template class WavWriter<double>;
 }  // namespace signal_processing

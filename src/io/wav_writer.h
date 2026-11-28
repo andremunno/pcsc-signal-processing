@@ -10,11 +10,12 @@
 #include "io/writer.h"
 
 namespace signal_processing {
-class WavWriter final : public Writer<Sound> {
+template <std::floating_point T = double>
+class WavWriter final : public Writer<Sound<T>> {
  public:
   explicit WavWriter(OutOfRangePolicy policy = OutOfRangePolicy::kClamp,
                      int bits_per_sample = 16);
-  void Write(const Sound& signal,
+  void Write(const Sound<T>& signal,
              const std::filesystem::path& path) const override;
 
  private:
