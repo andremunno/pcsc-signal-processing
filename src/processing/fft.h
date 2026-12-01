@@ -118,4 +118,4 @@ void Inverse(Data<std::complex<T>, N>& data) {
 
 }  // namespace signal_processing::fft
 
-#endif
+#endif PCSC_PROJECT_PROCESSING_FFT_H_

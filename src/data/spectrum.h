@@ -5,28 +5,29 @@
 #ifndef PCSC_PROJECT_DATA_SPECTRUM_H_
 #define PCSC_PROJECT_DATA_SPECTRUM_H_
 
+#include <algorithm>
+#include <cassert>
+#include <complex>
 #include <concepts>
 #include <cstddef>
-#include <complex>
 #include <utility>
-#include <cassert>
-#include <algorithm>
 
+#include "data.h"
 #include "data/data.h"
 
 namespace signal_processing {
 template <std::floating_point T, std::size_t N>
 class Spectrum {
-public:
+ public:
   explicit Spectrum(Data<std::complex<T>, N> data) : data_(std::move(data)) {}
 
   Data<T, N> Magnitude() const {
-    auto abs_lambda = [](std::complex<T> v){return std::abs(v);};
+    auto abs_lambda = [](std::complex<T> v) { return std::abs(v); };
     return ApplyElementWise(abs_lambda);
   }
 
   Data<T, N> Phase() const {
-    auto arg_lambda = [](std::complex<T> v){return std::arg(v);};
+    auto arg_lambda = [](std::complex<T> v) { return std::arg(v); };
     return ApplyElementWise(arg_lambda);
   }
 
@@ -34,18 +35,21 @@ public:
     assert(axis < N && "axis out of bounds");
     const auto &shape_vect = data_.shape();
     std::size_t const n = shape_vect[axis];
-    assert(k<n && "Number of bins out of bounds");
-    if (k <= n/2) return static_cast<T>(k)/n;
-    return (static_cast<T>(k) - static_cast<T>(n))/n;
+    assert(k < n && "Number of bins out of bounds");
+    if (k <= n / 2) return static_cast<T>(k) / n;
+    return (static_cast<T>(k) - static_cast<T>(n)) / n;
   }
-private:
+
+  Data<std::complex<T>, N> TakeData() { return std::move(data_); }
+
+ private:
   Data<std::complex<T>, N> data_;
-  template<typename F> Data<T,N> ApplyElementWise(F f) const {
-    Data<T,N> result(data_.shape());
+  template <typename F>
+  Data<T, N> ApplyElementWise(F f) const {
+    Data<T, N> result(data_.shape());
     std::transform(data_.begin(), data_.end(), result.begin(), f);
     return result;
   }
-
 };
 }  // namespace signal_processing
 #endif  // PCSC_PROJECT_DATA_SPECTRUM_H_
