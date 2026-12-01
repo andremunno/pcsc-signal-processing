@@ -8,6 +8,7 @@
 #include <concepts>
 #include <utility>
 #include <vector>
+#include <stdexcept>
 
 #include "data/signal.h"
 
@@ -16,7 +17,11 @@ template <std::floating_point T = double>
 class Sound : public Signal<T, 1> {
  public:
   explicit Sound(std::vector<Data<T, 1>> channels, int sample_rate)
-      : Signal<T, 1>(std::move(channels)), sample_rate_(sample_rate) {}
+      : Signal<T, 1>(std::move(channels)), sample_rate_(sample_rate) {
+    if (sample_rate_ <= 0) {
+      throw std::invalid_argument("Sample rate must be greater than 0");
+    }
+  }
   int sample_rate() const { return sample_rate_; }
 
  private:
