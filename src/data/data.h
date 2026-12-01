@@ -25,7 +25,7 @@ namespace signal_processing {
 ///
 template <Scalar T, std::size_t N>
 class Data {
-  static_assert(N > 0, "N must be greater than 0");
+ static_assert(N > 0, "N must be greater than 0");
 
  public:
   explicit Data(std::array<std::size_t, N> shape) : shape_(shape) {
@@ -35,11 +35,11 @@ class Data {
     data_.resize(num_elements);
   }
 
-  T& operator()(const std::array<std::size_t, N>& index) {
+  T& operator()(const std::array<std::size_t, N> index) {
     return data_[FlatIndex(index)];
   }
 
-  const T& operator()(const std::array<std::size_t, N>& index) const {
+  const T& operator()(const std::array<std::size_t, N> index) const {
     return data_[FlatIndex(index)];
   }
 
@@ -48,26 +48,23 @@ class Data {
   std::size_t size() const { return data_.size(); }
 
   std::size_t Stride(std::size_t axis) const {
-    assert(axis < N);
-    return std::accumulate(shape_.begin() + axis + 1, shape_.end(),
-                           std::size_t{1}, std::multiplies<>());
+    assert(axis < N);  // since axis is a runtime value
+    std::array<std::size_t, N> index{};
+    index[axis] = 1;
+    return FlatIndex(index);
   }
 
   std::span<T> values() { return std::span<T>(data_); }
 
   std::span<const T> values() const { return std::span<const T>(data_); }
 
-  std::span<T> Line(const std::array<std::size_t, N - 1>& index) {
-    std::array<std::size_t, N> full_index{};
-    std::copy(index.begin(), index.end(), full_index.begin());
-    std::size_t start = FlatIndex(full_index);
+  std::span<T> Line(const std::array<std::size_t, N - 1> index) {
+    std::size_t start = LineStart(index);
     return values().subspan(start, shape_[N - 1]);
   }
 
-  std::span<const T> Line(const std::array<std::size_t, N - 1>& index) const {
-    std::array<std::size_t, N> full_index{};
-    std::copy(index.begin(), index.end(), full_index.begin());
-    std::size_t start = FlatIndex(full_index);
+  std::span<const T> Line(const std::array<std::size_t, N - 1> index) const {
+    std::size_t start = LineStart(index);
     return values().subspan(start, shape_[N - 1]);
   }
 
@@ -80,15 +77,22 @@ class Data {
   auto end() const { return data_.end(); }
 
  private:
-  std::vector<T> data_;
   std::array<std::size_t, N> shape_;
+  std::vector<T> data_;
 
-  std::size_t FlatIndex(const std::array<std::size_t, N>& index) const {
+  std::size_t FlatIndex(const std::array<std::size_t, N> index) const {
+    for (std::size_t i = 0; i < N; i++) assert(index[i] < shape_[i]);
     std::size_t position = 0;
     for (std::size_t j = 0; j < N; j++) {
       position = position * shape_[j] + index[j];
     }
     return position;
+  }
+
+  std::size_t LineStart(const std::array<std::size_t, N - 1> index) const {
+    std::array<std::size_t, N> full_index{};
+    std::copy(index.begin(), index.end(), full_index.begin());
+    return FlatIndex(full_index);
   }
 };
 }  // namespace signal_processing
