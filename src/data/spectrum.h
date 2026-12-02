@@ -6,13 +6,14 @@
 #define PCSC_PROJECT_DATA_SPECTRUM_H_
 
 #include <algorithm>
+#include <array>
 #include <cassert>
+#include <cmath>
 #include <complex>
 #include <concepts>
 #include <cstddef>
 #include <utility>
 
-#include "data.h"
 #include "data/data.h"
 
 namespace signal_processing {
@@ -42,14 +43,37 @@ class Spectrum {
 
   Data<std::complex<T>, N> TakeData() { return std::move(data_); }
 
+  Data<T, N> RadialFrequencies() const {
+    Data<T, N> result(data_.shape());
+    for (std::size_t i = 0; i < data_.size(); ++i) {
+      std::array<std::size_t, N> index = data_.MultiIndex(i);
+      T sum_of_squares = T{0};
+      for (std::size_t axis = 0; axis < N; ++axis) {
+        const T f = Frequency(axis, index[axis]);
+        sum_of_squares += f * f;
+      }
+      result(index) = std::sqrt(sum_of_squares);
+    }
+    return result;
+  }
+
+  void Scale(const Data<T, N> &gains) {
+    assert(gains.shape() == data_.shape());
+    std::transform(data_.begin(), data_.end(), gains.begin(), data_.begin(),
+                   [](const std::complex<T> &c, const T g) { return c * g; });
+  }
+
  private:
-  Data<std::complex<T>, N> data_;
   template <typename F>
   Data<T, N> ApplyElementWise(F f) const {
     Data<T, N> result(data_.shape());
     std::transform(data_.begin(), data_.end(), result.begin(), f);
     return result;
   }
+
+  Data<std::complex<T>, N> data_;
 };
+
 }  // namespace signal_processing
+
 #endif  // PCSC_PROJECT_DATA_SPECTRUM_H_

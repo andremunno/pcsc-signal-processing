@@ -5,12 +5,12 @@
 #define PCSC_PROJECT_DATA_H_
 #include <algorithm>
 #include <array>
+#include <cassert>
 #include <cstddef>
 #include <functional>
 #include <numeric>
 #include <span>
 #include <vector>
-#include <cassert>
 
 #include "data/scalar.h"
 
@@ -25,7 +25,7 @@ namespace signal_processing {
 ///
 template <Scalar T, std::size_t N>
 class Data {
- static_assert(N > 0, "N must be greater than 0");
+  static_assert(N > 0, "N must be greater than 0");
 
  public:
   explicit Data(std::array<std::size_t, N> shape) : shape_(shape) {
@@ -48,10 +48,9 @@ class Data {
   std::size_t size() const { return data_.size(); }
 
   std::size_t Stride(std::size_t axis) const {
-    assert(axis < N);  // since axis is a runtime value
-    std::array<std::size_t, N> index{};
-    index[axis] = 1;
-    return FlatIndex(index);
+    assert(axis < N);
+    return std::accumulate(shape_.begin() + axis + 1, shape_.end(),
+                           std::size_t{1}, std::multiplies<>());
   }
 
   std::span<T> values() { return std::span<T>(data_); }
@@ -66,6 +65,15 @@ class Data {
   std::span<const T> Line(const std::array<std::size_t, N - 1> index) const {
     std::size_t start = LineStart(index);
     return values().subspan(start, shape_[N - 1]);
+  }
+
+  std::array<std::size_t, N> MultiIndex(std::size_t flat) const {
+    std::array<std::size_t, N> index{};
+    assert(flat < size());
+    for (std::size_t axis = 0; axis < N; axis++) {
+      index[axis] = (flat / Stride(axis)) % shape_[axis];
+    }
+    return index;
   }
 
   auto begin() { return data_.begin(); }
