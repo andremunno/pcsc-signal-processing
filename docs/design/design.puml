@@ -1,7 +1,7 @@
 @startuml
 ' ============================================================
-'  signal_processing — class design (v3: templated on sample type T
-'  and on dimension N)
+'  signal_processing — class design (v4: Spectrum by composition, Filter as
+'  template method, FFT and Fourier filtering implemented)
 '  Convention: std:: omitted in types (size_t = std::size_t,
 '  complex<T> = std::complex<T>, path = std::filesystem::path, ...)
 ' ============================================================
@@ -34,20 +34,23 @@ package "Data family" #F2F7FF {
   }
 
   class "Data<Scalar T, N>" as Data {
-    - data_ : vector<T>
     - shape_ : array<size_t, N>
+    - data_ : vector<T>
     --
     + Data(shape : array<size_t, N>)
     + operator()(index : const array<size_t, N>&) : T&
     + operator()(index : const array<size_t, N>&) const : const T&
     + shape() const : const array<size_t, N>&
     + size() const : size_t
+    + Stride(axis : size_t) const : size_t
+    + MultiIndex(flat : size_t) const : array<size_t, N>
     + values() : span<T>
     + values() const : span<const T>
-    + Line(prefix : const array<size_t, N-1>&) : span<T>
-    + Line(prefix : const array<size_t, N-1>&) const : span<const T>
-    + begin() / end() : vector<T>::iterator
-    + begin() / end() const : vector<T>::const_iterator
+    + Line(prefix : array<size_t, N-1>) : span<T>
+    + Line(prefix : array<size_t, N-1>) const : span<const T>
+    + begin() / end() [const]
+    - FlatIndex(index : array<size_t, N>) const : size_t
+    - LineStart(prefix : array<size_t, N-1>) const : size_t
   }
 
   class "Signal<floating_point T, N>" as Signal {
@@ -72,12 +75,16 @@ package "Data family" #F2F7FF {
   }
 
   class "Spectrum<floating_point T, N>" as Spectrum {
-    + Spectrum(shape : array<size_t, N>)
-    + {static} FromSignal(signal : const Data<T, N>&) : Spectrum<T, N>
-    + ToSignal() const : Data<T, N>
+    - data_ : Data<complex<T>, N>
+    --
+    + Spectrum(data : Data<complex<T>, N>)
     + Magnitude() const : Data<T, N>
     + Phase() const : Data<T, N>
     + Frequency(axis : size_t, k : size_t) const : T
+    + RadialFrequencies() const : Data<T, N>
+    + Scale(gains : const Data<T, N>&) : void
+    + TakeData() : Data<complex<T>, N>
+    - ApplyElementWise<F>(f : F) const : Data<T, N>
   }
 
   class Series {
@@ -101,7 +108,7 @@ package "Data family" #F2F7FF {
   Signal   *-- Data     : channels
   Signal   <|-- Image   : N = 2
   Signal   <|-- Sound   : N = 1
-  Data     <|-- Spectrum : element = complex<T>
+  Spectrum *-- Data     : coefficients\n(complex<T>)
   Series   *-- PlotLabels
 }
 
@@ -163,31 +170,29 @@ package "Processing" #FFF8F0 {
     + Inverse1D<T>(data : span<complex<T>>) : void
     + Forward<T, N>(data : Data<complex<T>, N>&) : void
     + Inverse<T, N>(data : Data<complex<T>, N>&) : void
-    .. N-D = 1-D transform along each axis, ..
-    .. compile-time recursion on N (if constexpr) ..
+    .. internal ..
+    DirectDft, Transform (recursive radix-2,
+    direct DFT for odd lengths), TransformAlongAxis,
+    TransformAxes<Axis> (compile-time recursion on N)
+  }
+
+  class spectrum_conversion <<functions>> {
+    + ToSpectrum<T, N>(signal : const Data<T, N>&) : Spectrum<T, N>
+    + FromSpectrum<T, N>(spectrum : Spectrum<T, N>) : Data<T, N>
   }
 
   abstract class "Filter<T, N>" as Filter {
     + virtual ~Filter()
-    {abstract} + Apply(signal : Data<T, N>&) const : void
+    + Apply(signal : Signal<T, N>&) const : void
+    {abstract} # ApplyToChannel(channel : Data<T, N>&) const : void
   }
 
-  class "FourierFilter<T, N>" as FourierFilter {
+  class "FourierFilter<T, N>" as FourierFilter <<final>> {
     - mask_ : unique_ptr<Mask<T>>
     --
     + FourierFilter(mask : unique_ptr<Mask<T>>)
-    + Apply(signal : Data<T, N>&) const : void
-  }
-
-  class "SobelFilter<T>" as SobelFilter {
-    + Apply(signal : Data<T, 2>&) const : void
-  }
-
-  class "MedianFilter<T, N>" as MedianFilter {
-    - window_size_ : size_t
-    --
-    + MedianFilter(window_size : size_t)
-    + Apply(signal : Data<T, N>&) const : void
+    + FilterSpectrum(spectrum : Spectrum<T, N>&) const : void
+    # ApplyToChannel(channel : Data<T, N>&) const : void
   }
 
   abstract class "Mask<T>" as Mask {
@@ -195,31 +200,24 @@ package "Processing" #FFF8F0 {
     {abstract} + Gain(frequency : T) const : T
   }
 
-  class "LowPassMask<T>" as LowPassMask {
+  class "LowPassMask<T>" as LowPassMask <<final>> {
     - cutoff_ : T
     --
     + LowPassMask(cutoff : T)
+    + Gain(frequency : T) const : T
   }
 
-  class "HighPassMask<T>" as HighPassMask {
+  class "HighPassMask<T>" as HighPassMask <<final>> {
     - cutoff_ : T
     --
     + HighPassMask(cutoff : T)
+    + Gain(frequency : T) const : T
   }
 
-  class "GaussianMask<T>" as GaussianMask {
-    - sigma_ : T
-    --
-    + GaussianMask(sigma : T)
-  }
-
-  Filter <|-- FourierFilter : T, N
-  Filter <|-- SobelFilter   : T, N = 2
-  Filter <|-- MedianFilter  : T, N
+  Filter <|-- FourierFilter
   Mask <|-- LowPassMask
   Mask <|-- HighPassMask
-  Mask <|-- GaussianMask
-  FourierFilter *-- Mask
+  FourierFilter *-- Mask : strategy
 }
 
 ' ===================== ANALYSIS / PLOT =====================
@@ -300,9 +298,12 @@ WavWriter ..> Sound : uses
 WavReader ..> dr_wav : uses
 WavWriter ..> dr_wav : uses
 
-Filter        ..> Data     : uses
+Filter        ..> Signal   : applies to
+Filter        ..> Data     : per channel
+FourierFilter ..> spectrum_conversion : uses
 FourierFilter ..> Spectrum : uses
-Spectrum      ..> fft      : uses
+spectrum_conversion ..> fft      : uses
+spectrum_conversion ..> Spectrum : creates
 fft           ..> Data     : uses
 
 Analysis ..> Series : creates
