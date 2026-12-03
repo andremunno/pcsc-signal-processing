@@ -1,7 +1,7 @@
 @startuml
 ' ============================================================
-'  signal_processing — class design (v4: Spectrum by composition, Filter as
-'  template method, FFT and Fourier filtering implemented)
+'  signal_processing — class design (v7: aligned with the code of 3 Dec 2026, concepts on every template;
+'  orchestration package is still a plan)
 '  Convention: std:: omitted in types (size_t = std::size_t,
 '  complex<T> = std::complex<T>, path = std::filesystem::path, ...)
 ' ============================================================
@@ -21,7 +21,7 @@ legend top right
   Types: std:: omitted (size_t, vector, array, span, string, complex, path)
   T = sample type, constrained by std::floating_point (float, double)
   N = number of dimensions (compile-time constant)
-  S = signal type (Image<T> or Sound<T>)
+  S = signal type (Image<T> or Sound<T>), constrained by SignalType
   —— inheritance     ..> uses / creates     *—— composition
 endlegend
 
@@ -33,30 +33,34 @@ package "Data family" #F2F7FF {
     or T = complex<float | double | long double>
   }
 
+  class "SignalType<S>" as SignalType <<concept>> {
+    s.num_channels() convertible to size_t
+    s.channel(i) valid
+  }
+
   class "Data<Scalar T, N>" as Data {
     - shape_ : array<size_t, N>
     - data_ : vector<T>
     --
     + Data(shape : array<size_t, N>)
-    + operator()(index : const array<size_t, N>&) : T&
-    + operator()(index : const array<size_t, N>&) const : const T&
+    + operator()(index : array<size_t, N>) : T&
+    + operator()(index : array<size_t, N>) const : const T&
     + shape() const : const array<size_t, N>&
     + size() const : size_t
     + Stride(axis : size_t) const : size_t
     + MultiIndex(flat : size_t) const : array<size_t, N>
     + values() : span<T>
     + values() const : span<const T>
-    + Line(prefix : array<size_t, N-1>) : span<T>
-    + Line(prefix : array<size_t, N-1>) const : span<const T>
+    + Line(index : array<size_t, N-1>) : span<T>
+    + Line(index : array<size_t, N-1>) const : span<const T>
     + begin() / end() [const]
     - FlatIndex(index : array<size_t, N>) const : size_t
-    - LineStart(prefix : array<size_t, N-1>) const : size_t
+    - LineStart(index : array<size_t, N-1>) const : size_t
   }
 
   class "Signal<floating_point T, N>" as Signal {
     - channels_ : vector<Data<T, N>>
     --
-    + {static} kDimension : size_t = N
     + Signal(channels : vector<Data<T, N>>)
     + num_channels() const : size_t
     + channel(i : size_t) : Data<T, N>&
@@ -84,18 +88,18 @@ package "Data family" #F2F7FF {
     + RadialFrequencies() const : Data<T, N>
     + Scale(gains : const Data<T, N>&) : void
     + TakeData() : Data<complex<T>, N>
-    - ApplyElementWise<F>(f : F) const : Data<T, N>
+    - ApplyElementWise<invocable<complex<T>> F>(f : F) const : Data<T, N>
   }
 
   class Series {
     - x_values_ : vector<double>
     - y_values_ : vector<double>
-    - labels_ : PlotLabels
+    - label_ : PlotLabels
     --
-    + Series(x_values, y_values : vector<double>, labels : PlotLabels)
+    + Series(x : vector<double>, y : vector<double>, label : PlotLabels)
     + x_values() const : span<const double>
     + y_values() const : span<const double>
-    + labels() const : const PlotLabels&
+    + label() const : const PlotLabels&
   }
 
   struct PlotLabels {
@@ -105,6 +109,7 @@ package "Data family" #F2F7FF {
   }
 
   Data     ..> Scalar   : constrained by
+  Signal   ..> SignalType : satisfies
   Signal   *-- Data     : channels
   Signal   <|-- Image   : N = 2
   Signal   <|-- Sound   : N = 1
@@ -115,12 +120,12 @@ package "Data family" #F2F7FF {
 ' ===================== I/O =====================
 package "Input / Output files" #F4FFF2 {
 
-  abstract class "Reader<S>" as Reader {
+  abstract class "Reader<SignalType S>" as Reader {
     + virtual ~Reader()
     {abstract} + Read(path : const path&) const : S
   }
 
-  abstract class "Writer<S>" as Writer {
+  abstract class "Writer<SignalType S>" as Writer {
     + virtual ~Writer()
     {abstract} + Write(signal : const S&, path : const path&) const : void
   }
@@ -232,20 +237,26 @@ package "Analysis & visualisation" #FBF2FF {
     - num_bins_ : size_t
     --
     + HistogramAnalysis(num_bins : size_t)
+    + Compute(values : span<const T>) const : Series
   }
 
   abstract class Output {
     + virtual ~Output()
     {abstract} + Show(series : const Series&) const : void
   }
-  class GnuplotOutput
+  class GnuplotOutput <<final>> {
+    - output_file_ : path
+    --
+    + GnuplotOutput(output_file : path = {})
+    + Show(series : const Series&) const : void
+  }
 
   Analysis <|-- HistogramAnalysis
   Output   <|-- GnuplotOutput
 }
 
 ' ===================== ORCHESTRATION =====================
-package "Orchestration" #F5F5F5 {
+package "Orchestration (planned, not implemented yet)" #F5F5F5 {
 
   struct Config {
     + input_path : string
@@ -269,10 +280,10 @@ package "Orchestration" #F5F5F5 {
     + MakeMask<T>(name : string, parameter : T) : unique_ptr<Mask<T>>
   }
 
-  class "Pipeline<S>" as Pipeline {
+  class "Pipeline<T, N>" as Pipeline {
     - reader_ : unique_ptr<Reader<S>>
     - writer_ : unique_ptr<Writer<S>>
-    - filters_ : vector<unique_ptr<Filter<T, S::kDimension>>>
+    - filters_ : vector<unique_ptr<Filter<T, N>>>
     - analysis_ : unique_ptr<Analysis<T>>
     - output_ : unique_ptr<Output>
     --
