@@ -11,6 +11,7 @@
 #include <stdexcept>
 #include <utility>
 #include <vector>
+#include <algorithm>
 
 #include "analysis/analysis.h"
 #include "data/plot_labels.h"
@@ -26,30 +27,37 @@ class HistogramAnalysis : public Analysis<T> {
   }
 
   Series Compute(std::span<const T> values) const override {
-    double h = 1.0 / num_bins_;
-    std::vector<std::size_t> counts(num_bins_, 0);
-    for (auto m : values) {
-      for (std::size_t k = 0; k < num_bins_; k++) {
-        double lower = k * h;
-        double upper = (k + 1) * h;
-        bool is_last = (k == num_bins_ - 1);
-        if ((m >= lower) && ((m < upper) || is_last)) {
-          counts[k]++;
-          break;
-        }
-      }
+    if (values.empty()) {
+      throw std::invalid_argument(
+          "HistogramAnalysis: cannot compute a histogram of no values");
     }
-    std::size_t total = 0;
-    for (auto m : counts) {
-      total += m;
+    const auto [min_it, max_it] =
+        std::minmax_element(values.begin(), values.end());
+    const double lowest = *min_it;
+    const double highest = *max_it;
+    const double width = (highest - lowest) / num_bins_;
+
+    std::vector<std::size_t> counts(num_bins_, 0);
+    for (const T value : values) {
+      std::size_t bin = 0;
+      if (width > 0.0) {
+        bin = std::min(static_cast<std::size_t>((value - lowest) / width),
+                       num_bins_ - 1);
+      }
+      ++counts[bin];
     }
 
-    std::vector<double> y(num_bins_, 0);
-    std::vector<double> x(num_bins_, 0);
-    for (std::size_t k = 0; k < num_bins_; k++) {
-      y[k] = static_cast<double>(counts[k]) / total;
-      x[k] = (k + 0.5) * h;
+    std::vector<double> x(num_bins_);
+    for (std::size_t k = 0; k < num_bins_; ++k) {
+      x[k] = lowest + (static_cast<double>(k) + 0.5) * width;
     }
+
+    const auto total = static_cast<double>(values.size());
+    std::vector<double> y(num_bins_);
+    std::transform(counts.begin(), counts.end(), y.begin(),
+                   [total](std::size_t count) {
+                     return static_cast<double>(count) / total;
+                   });
 
     PlotLabels labels = {.title = "Intensity Histogram",
                          .x_label = "Intensity",
