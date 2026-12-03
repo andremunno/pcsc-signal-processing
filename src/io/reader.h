@@ -7,11 +7,13 @@
 
 #include <filesystem>
 
+#include "data/signal_type.h"
+
 namespace signal_processing {
 /// @brief An interface to read a signal from the file path and normalize it
 ///
-/// @tparam T Type of the signal produced, e.g. Image or Sound
-template <typename T>
+/// @tparam S Type of the signal produced, e.g. Image or Sound
+template <SignalType S>
 class Reader {
  public:
   /// @brief Virtual destructor, so that a derived reader is destroyed
@@ -20,10 +22,10 @@ class Reader {
 
   /// @brief Reads the input file path and returns the data object
   /// @param path Path to the input file
-  /// @return The signal T read from the file,
-  /// with values normalized according to the convention of T
+  /// @return The signal S read from the file,
+  /// with values normalized according to the convention of S
   /// @throws std::runtime_error If the file is missing or corrupted
-  virtual T Read(const std::filesystem::path& path) const = 0;
+  virtual S Read(const std::filesystem::path& path) const = 0;
 };
 }  // namespace signal_processing
 

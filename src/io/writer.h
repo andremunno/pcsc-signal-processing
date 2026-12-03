@@ -7,6 +7,8 @@
 
 #include <filesystem>
 
+#include "data/signal_type.h"
+
 namespace signal_processing {
 /// @brief Encodes the policy to use in case of out of range values in the
 /// signal
@@ -19,8 +21,8 @@ enum class OutOfRangePolicy {
 
 /// @brief An interface to write a signal to a file path
 ///
-/// @tparam T Type of the signal, e.g. Image or Sound
-template <typename T>
+/// @tparam S Type of the signal, e.g. Image or Sound
+template <SignalType S>
 class Writer {
  public:
   /// @brief Virtual destructor, so that a derived writer is destroyed
@@ -30,13 +32,13 @@ class Writer {
   /// @brief Writes the output signal to a file path
   /// @param signal The signal to write to the file
   /// @param path Path for the output signal
-  /// @note Values in the normalized range of T are mapped to the full range
+  /// @note Values in the normalized range of S are mapped to the full range
   ///       of the file format. Values outside that range are handled
   ///       according to the policy of the concrete writer (e.g. clamping
   ///       or rescaling).
   /// @throws std::runtime_error If the file at path cannot be created
   ///         or written (e.g. missing directory, no permission)
-  virtual void Write(const T& signal,
+  virtual void Write(const S& signal,
                      const std::filesystem::path& path) const = 0;
 };
 }  // namespace signal_processing

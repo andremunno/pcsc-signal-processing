@@ -64,7 +64,7 @@ class Spectrum {
   }
 
  private:
-  template <typename F>
+  template <std::invocable<std::complex<T>> F>
   Data<T, N> ApplyElementWise(F f) const {
     Data<T, N> result(data_.shape());
     std::transform(data_.begin(), data_.end(), result.begin(), f);
