@@ -23,6 +23,16 @@ FetchContent_Declare(
 
 FetchContent_MakeAvailable(googletest)
 
+set(GnuPlotIostream_BuildTests OFF CACHE BOOL "" FORCE)
+set(GnuPlotIostream_BuildExamples OFF CACHE BOOL "" FORCE)
+
+FetchContent_Declare(
+        gnuplot_iostream
+        GIT_REPOSITORY https://github.com/dstahlke/gnuplot-iostream.git
+        GIT_TAG        82b6f0b750c11ef3c857368327751c39b8d856bd)
+
+FetchContent_MakeAvailable(gnuplot_iostream)
+
 
 add_subdirectory(src)
 add_subdirectory(tests)

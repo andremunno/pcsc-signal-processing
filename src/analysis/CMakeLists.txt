@@ -1,2 +1,4 @@
-add_library(analysis INTERFACE analysis.h output.h histogram_analysis.h)
-target_include_directories(analysis INTERFACE data)
+add_library(analysis STATIC analysis.h histogram_analysis.h output.h
+        gnuplot_output.h gnuplot_output.cpp)
+target_link_libraries(analysis PUBLIC data PRIVATE gnuplot_iostream)
+target_compile_options(analysis PRIVATE -Wall -Wextra -Wpedantic)
