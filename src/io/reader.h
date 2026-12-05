@@ -1,6 +1,5 @@
 /// @file
 /// @brief Abstract interface for the reader
-///
 
 #ifndef PCSC_PROJECT_IO_READER_H_
 #define PCSC_PROJECT_IO_READER_H_
@@ -20,10 +19,10 @@ class Reader {
   /// correctly through a pointer to Reader
   virtual ~Reader() = default;
 
-  /// @brief Reads the input file path and returns the data object
+  /// @brief Reads the file at path and returns the signal it contains
   /// @param path Path to the input file
-  /// @return The signal S read from the file,
-  /// with values normalized according to the convention of S
+  /// @return The signal read from the file, with sample values normalized
+  ///         to the range of S (see the concrete reader)
   /// @throws std::runtime_error If the file is missing or corrupted
   virtual S Read(const std::filesystem::path& path) const = 0;
 };

@@ -1,6 +1,3 @@
-/// @file
-/// @brief
-
 #include "io/wav_writer.h"
 
 #include <algorithm>
@@ -13,6 +10,7 @@
 #include <stdexcept>
 #include <string>
 #include <vector>
+
 #include "data/sound.h"
 #include "dr_wav.h"
 #include "writer.h"
@@ -23,13 +21,20 @@ namespace {
 constexpr std::array<int, 3> kValidBitsPerSample{16, 24, 32};
 
 template <std::floating_point T>
-bool IsQuieter(T a, T b) { return std::abs(a) < std::abs(b); }
+bool IsQuieter(T a, T b) {
+  return std::abs(a) < std::abs(b);
+}
 
+// Scale applied to all samples according to the policy; kRescale divides by
+// The peak absolute value, so 0 stays 0 (silence is preserved)
 template <std::floating_point T>
 T ComputeScale(const Sound<T>& sound, OutOfRangePolicy policy) {
-  T peak = 0.0;
+  T peak = T{0};
+
   for (std::size_t c = 0; c < sound.num_channels(); ++c) {
     const std::span<const T> values = sound.channel(c).values();
+
+    // NaN or infinite samples cannot be encoded
     const bool all_finite =
         std::all_of(values.begin(), values.end(),
                     [](T value) { return std::isfinite(value); });
@@ -38,6 +43,8 @@ T ComputeScale(const Sound<T>& sound, OutOfRangePolicy policy) {
           "Cannot write a WAV with NaN or infinite samples");
     }
     if (!values.empty()) {
+      // Largest absolute value over all channels: one common scale keeps the
+      // Balance between channels
       const auto loudest =
           std::max_element(values.begin(), values.end(), IsQuieter<T>);
       peak = std::max(peak, std::abs(*loudest));
@@ -57,6 +64,9 @@ T ComputeScale(const Sound<T>& sound, OutOfRangePolicy policy) {
   return scale;
 }
 
+// WAV PCM: channel-interleaved samples, little-endian (least significant
+// Byte first), two's complement for more than 8 bits.
+// See https://www.mmsp.ece.mcgill.ca/Documents/AudioFormats/WAVE/WAVE.html
 template <std::floating_point T>
 std::vector<unsigned char> EncodeSamples(const Sound<T>& sound,
                                          OutOfRangePolicy policy,
@@ -66,17 +76,23 @@ std::vector<unsigned char> EncodeSamples(const Sound<T>& sound,
   const std::size_t num_frames = sound.channel(0).size();
   const std::size_t bytes_per_sample =
       static_cast<std::size_t>(bits_per_sample / 8);
+  // Largest positive integer with bits_per_sample bits (e.g. 32767 for 16)
   const std::int64_t max_int = (std::int64_t{1} << (bits_per_sample - 1)) - 1;
   std::vector<unsigned char> bytes(num_frames * num_channels *
                                    bytes_per_sample);
   for (std::size_t k = 0; k < num_frames; ++k) {
     for (std::size_t c = 0; c < num_channels; ++c) {
+      // Scale by the policy and clip what is still outside [-1, 1]
       const T normalized =
           std::clamp(sound.channel(c)({k}) * scale, T{-1}, T{1});
+      // Quantize to a signed integer in [-max_int, max_int]
       const auto quantized =
           static_cast<std::int32_t>(std::lround(normalized * max_int));
+      // Interleaved layout: sample c of frame k starts at byte
+      // (k * num_channels + c) * bytes_per_sample
       const std::size_t first_byte_position =
           (k * num_channels + c) * bytes_per_sample;
+      // Little-endian: byte b holds bits 8b to 8b+7, least significant first
       for (std::size_t b = 0; b < bytes_per_sample; ++b) {
         bytes[first_byte_position + b] =
             static_cast<unsigned char>((quantized >> (8 * b)) & 0xFF);
@@ -100,7 +116,8 @@ WavWriter<T>::WavWriter(OutOfRangePolicy policy, int bits_per_sample)
 
 template <std::floating_point T>
 void WavWriter<T>::Write(const Sound<T>& signal,
-                      const std::filesystem::path& path) const {
+                         const std::filesystem::path& path) const {
+
   if (signal.num_channels() == 0) {
     throw std::invalid_argument("Cannot write a WAV with no channels");
   }
@@ -117,8 +134,11 @@ void WavWriter<T>::Write(const Sound<T>& signal,
           "Channels must have the same number of samples");
     }
   }
+
   const std::vector<unsigned char> bytes =
       EncodeSamples(signal, policy_, bits_per_sample_);
+
+  // Describe the output format to dr_wav: PCM samples in a RIFF container
   drwav_data_format format;
   format.container = drwav_container_riff;
   format.format = DR_WAVE_FORMAT_PCM;
@@ -129,6 +149,9 @@ void WavWriter<T>::Write(const Sound<T>& signal,
   if (!drwav_init_file_write(&wav, path.string().c_str(), &format, nullptr)) {
     throw std::runtime_error("Could not write WAV file in " + path.string());
   }
+
+  // Write all the encoded frames to the file. drwav_uninit is called before
+  // The check, so the file is closed and its header completed in any case
   const drwav_uint64 frames_written =
       drwav_write_pcm_frames(&wav, num_frames, bytes.data());
   drwav_uninit(&wav);
@@ -138,6 +161,8 @@ void WavWriter<T>::Write(const Sound<T>& signal,
   }
 }
 
+// Explicit instantiation: the template code is generated here for float and
+// Double only
 template class WavWriter<float>;
 template class WavWriter<double>;
 }  // namespace signal_processing

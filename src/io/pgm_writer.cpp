@@ -1,6 +1,3 @@
-/// @file
-/// @brief
-
 #include "io/pgm_writer.h"
 
 #include <algorithm>
@@ -30,6 +27,7 @@ std::vector<unsigned char> EncodePixels(std::span<const T> values,
   if (values.empty()) {
     return {};
   }
+  // NaN or infinite values cannot be encoded
   const bool all_finite =
       std::all_of(values.begin(), values.end(),
                   [](T value) { return std::isfinite(value); });
@@ -38,38 +36,48 @@ std::vector<unsigned char> EncodePixels(std::span<const T> values,
         "Cannot write a PGM with NaN or infinite values");
   }
 
+  // Offset and scale that map the values to [0, 1] according to the policy
   T offset = T{0};
   T scale = T{1};
   switch (policy) {
     case OutOfRangePolicy::kClamp:
       break;
     case OutOfRangePolicy::kRescale: {
+      // Find minimum and maximum value
       const auto [min_it, max_it] =
           std::minmax_element(values.begin(), values.end());
       const T range = *max_it - *min_it;
-      offset = *min_it;
-
+      // A constant image has no range to stretch: keep its values (as kClamp)
       if (range > T{0}) {
         scale = T{1} / range;
-      } else {
-        scale = T{0};
+        offset = *min_it;
       }
       break;
     }
   }
 
   std::size_t bytes_per_pixel = 1;
+  // If max_value >= 256, then we need two bytes to encode all the pixels
   if (max_value >= 256) {
     bytes_per_pixel = 2;
   }
+
+  // Create a buffer for the bytes of length values.size() * bytes_per_pixel
   std::vector<unsigned char> bytes(values.size() * bytes_per_pixel);
+
   for (std::size_t k = 0; k < values.size(); ++k) {
-    const T normalized =
-        std::clamp((values[k] - offset) * scale, T{0}, T{1});
+    // Map to [0, 1] and clip what is still outside
+    const T normalized = std::clamp((values[k] - offset) * scale, T{0}, T{1});
+    // Quantize to an integer gray level in [0, max_value]
     const long quantized = std::lround(normalized * max_value);
+
+    // PGM spec: 1 byte per pixel if max_value < 256, otherwise 2 bytes, most
+    // Significant first. Same encoding as PUTPPMSAMPLE in libjpeg-turbo:
+    // https://sources.debian.org/src/libjpeg-turbo/1%3A2.1.5-2/wrppm.c
     if (bytes_per_pixel == 1) {
       bytes[k] = static_cast<unsigned char>(quantized);
     } else {
+      // High byte (bits 8-15), then low byte (bits 0-7)
       bytes[2 * k] = static_cast<unsigned char>(quantized >> 8);
       bytes[2 * k + 1] = static_cast<unsigned char>(quantized & 0xFF);
     }
@@ -90,15 +98,19 @@ PgmWriter<T>::PgmWriter(OutOfRangePolicy policy, int max_value)
 
 template <std::floating_point T>
 void PgmWriter<T>::Write(const Image<T>& signal,
-                      const std::filesystem::path& path) const {
+                         const std::filesystem::path& path) const {
   if (signal.num_channels() != 1) {
+    // PGM stores grayscale images only
     throw std::invalid_argument(
         "PGM supports only single-channel (grayscale) images, got " +
         std::to_string(signal.num_channels()) + " channels");
   }
   const Data<T, 2>& channel = signal.channel(0);
+
+  // Gets height and width of the image from channel's shape
   const auto [height, width] = channel.shape();
 
+  // Encodes pixels into bytes, following the policy chosen
   const std::vector<unsigned char> bytes =
       EncodePixels(channel.values(), policy_, max_value_);
 
@@ -107,7 +119,12 @@ void PgmWriter<T>::Write(const Image<T>& signal,
     throw std::runtime_error("Could not open file for writing: " +
                              path.string());
   }
+  // Write the header in the PGM file
   WriteHeader(output, height, width, max_value_);
+
+  // Write the pixels as raw bytes. write() takes a const char*, and
+  // reinterpret_cast is needed because unsigned char* and char* are unrelated
+  // Pointer types (static_cast cannot convert between them)
   output.write(reinterpret_cast<const char*>(bytes.data()),
                static_cast<std::streamsize>(bytes.size()));
   if (!output) {
@@ -115,6 +132,8 @@ void PgmWriter<T>::Write(const Image<T>& signal,
   }
 }
 
+// Explicit instantiation: the template code is generated here for float and
+// Double only
 template class PgmWriter<float>;
 template class PgmWriter<double>;
 }  // namespace signal_processing

@@ -1,6 +1,5 @@
 /// @file
 /// @brief Abstract interface for the writer.
-///
 
 #ifndef PCSC_PROJECT_IO_WRITER_H_
 #define PCSC_PROJECT_IO_WRITER_H_
@@ -10,13 +9,12 @@
 #include "data/signal_type.h"
 
 namespace signal_processing {
-/// @brief Encodes the policy to use in case of out of range values in the
-/// signal
+/// @brief Policy for sample values outside the range of the file format
 enum class OutOfRangePolicy {
   kClamp,    ///< Replaces values above or below the admissible range with the
              ///< maximum or minimum value admitted
-  kRescale,  ///< Rescales all the values starting from the range observed in
-             ///< the signal
+  kRescale,  ///< Rescales all the values using the range observed in the
+             ///< signal (see the concrete writer for the exact mapping)
 };
 
 /// @brief An interface to write a signal to a file path
