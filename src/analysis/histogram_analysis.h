@@ -21,10 +21,10 @@ namespace signal_processing {
 template <std::floating_point T>
 class HistogramAnalysis : public Analysis<T> {
  public:
-  explicit HistogramAnalysis(std::size_t num_bins,
-                             PlotLabels labels = {.title = "Intensity Histogram",
-                                                  .x_label = "Intensity",
-                                                  .y_label = "Probability"})
+  explicit HistogramAnalysis(
+      std::size_t num_bins, PlotLabels labels = {.title = "Intensity Histogram",
+                                                 .x_label = "Intensity",
+                                                 .y_label = "Probability"})
       : num_bins_(num_bins), labels_(std::move(labels)) {
     if (num_bins_ == 0) {
       throw std::invalid_argument("Number of bins must be greater than 0");
