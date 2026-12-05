@@ -6,15 +6,16 @@
 #define PCSC_PROJECT_ANALYSIS_GNUPLOT_OUTPUT_H_
 
 #include <filesystem>
+#include <span>
 
-#include "data/series.h"
 #include "analysis/output.h"
+#include "data/series.h"
 
 namespace signal_processing {
 class GnuplotOutput final : public Output {
  public:
   explicit GnuplotOutput(std::filesystem::path output_file = {});
-  void Show(const Series& series) const override;
+  void Show(std::span<const Series> series) const override;
 
  private:
   std::filesystem::path output_file_;
