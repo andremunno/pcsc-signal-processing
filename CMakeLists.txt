@@ -33,6 +33,13 @@ FetchContent_Declare(
 
 FetchContent_MakeAvailable(gnuplot_iostream)
 
+FetchContent_Declare(
+        tomlplusplus::tomlplusplus
+        GIT_REPOSITORY https://github.com/marzer/tomlplusplus.git
+        GIT_TAG v3.4.0
+)
+
+FetchContent_MakeAvailable(tomlplusplus::tomlplusplus)
 
 add_subdirectory(src)
 add_subdirectory(tests)
