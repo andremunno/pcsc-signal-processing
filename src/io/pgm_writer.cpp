@@ -72,7 +72,7 @@ std::vector<unsigned char> EncodePixels(std::span<const T> values,
     const long quantized = std::lround(normalized * max_value);
 
     // PGM spec: 1 byte per pixel if max_value < 256, otherwise 2 bytes, most
-    // Significant first. Same encoding as PUTPPMSAMPLE in libjpeg-turbo:
+    // significant first. Same encoding as PUTPPMSAMPLE in libjpeg-turbo:
     // https://sources.debian.org/src/libjpeg-turbo/1%3A2.1.5-2/wrppm.c
     if (bytes_per_pixel == 1) {
       bytes[k] = static_cast<unsigned char>(quantized);
@@ -124,7 +124,7 @@ void PgmWriter<T>::Write(const Image<T>& signal,
 
   // Write the pixels as raw bytes. write() takes a const char*, and
   // reinterpret_cast is needed because unsigned char* and char* are unrelated
-  // Pointer types (static_cast cannot convert between them)
+  // pointer types (static_cast cannot convert between them)
   output.write(reinterpret_cast<const char*>(bytes.data()),
                static_cast<std::streamsize>(bytes.size()));
   if (!output) {
@@ -133,7 +133,7 @@ void PgmWriter<T>::Write(const Image<T>& signal,
 }
 
 // Explicit instantiation: the template code is generated here for float and
-// Double only
+// double only
 template class PgmWriter<float>;
 template class PgmWriter<double>;
 }  // namespace signal_processing

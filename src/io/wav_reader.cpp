@@ -18,9 +18,9 @@ namespace signal_processing {
 
 namespace {
 // Deleter for the sample buffer allocated by dr_wav. std::unique_ptr calls
-// Its deleter with one argument (the owned pointer), while drwav_free also
-// Needs the allocation callbacks: this functor adapts the two, passing
-// Nullptr because the buffer was allocated with the default allocator.
+// its deleter with one argument (the owned pointer), while drwav_free also
+// needs the allocation callbacks: this functor adapts the two, passing
+// nullptr because the buffer was allocated with the default allocator.
 struct DrWavFree {
   void operator()(float* samples) const { drwav_free(samples, nullptr); }
 };
@@ -34,8 +34,8 @@ Sound<T> WavReader<T>::Read(const std::filesystem::path& path) const {
 
   // A unique_ptr with DrWavFree as deleter owns the buffer of dr_wav.
   // drwav_open_file_and_read_pcm_frames_f32 opens the path, reads all the
-  // Frames, converts them into float in [-1, 1], allocates a buffer with the
-  // Samples and returns the pointer to the first element
+  // frames, converts them into float in [-1, 1], allocates a buffer with the
+  // samples and returns the pointer to the first element
   std::unique_ptr<float, DrWavFree> samples(
       drwav_open_file_and_read_pcm_frames_f32(path.string().c_str(),
                                               &num_channels, &sample_rate,
@@ -48,7 +48,7 @@ Sound<T> WavReader<T>::Read(const std::filesystem::path& path) const {
   std::vector<Data<T, 1>> channels;
 
   // Reserve space for the channels: one allocation instead of growing step
-  // By step
+  // by step
   channels.reserve(num_channels);
 
   // One Data<T, 1> of num_frames samples per channel
@@ -58,7 +58,7 @@ Sound<T> WavReader<T>::Read(const std::filesystem::path& path) const {
   }
 
   // dr_wav returns interleaved frames (L0 R0 L1 R1 ...): sample c of frame k
-  // Is at index k * num_channels + c
+  // is at index k * num_channels + c
   for (std::size_t k = 0; k < num_frames; ++k) {
     for (unsigned int c = 0; c < num_channels; ++c) {
       channels[c]({k}) = samples.get()[k * num_channels + c];
@@ -69,7 +69,7 @@ Sound<T> WavReader<T>::Read(const std::filesystem::path& path) const {
 }
 
 // Explicit instantiation: the template code is generated here for float and
-// Double only
+// double only
 template class WavReader<float>;
 template class WavReader<double>;
 }  // namespace signal_processing

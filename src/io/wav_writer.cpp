@@ -26,7 +26,7 @@ bool IsQuieter(T a, T b) {
 }
 
 // Scale applied to all samples according to the policy; kRescale divides by
-// The peak absolute value, so 0 stays 0 (silence is preserved)
+// the peak absolute value, so 0 stays 0 (silence is preserved)
 template <std::floating_point T>
 T ComputeScale(const Sound<T>& sound, OutOfRangePolicy policy) {
   T peak = T{0};
@@ -44,7 +44,7 @@ T ComputeScale(const Sound<T>& sound, OutOfRangePolicy policy) {
     }
     if (!values.empty()) {
       // Largest absolute value over all channels: one common scale keeps the
-      // Balance between channels
+      // balance between channels
       const auto loudest =
           std::max_element(values.begin(), values.end(), IsQuieter<T>);
       peak = std::max(peak, std::abs(*loudest));
@@ -65,7 +65,7 @@ T ComputeScale(const Sound<T>& sound, OutOfRangePolicy policy) {
 }
 
 // WAV PCM: channel-interleaved samples, little-endian (least significant
-// Byte first), two's complement for more than 8 bits.
+// byte first), two's complement for more than 8 bits.
 // See https://www.mmsp.ece.mcgill.ca/Documents/AudioFormats/WAVE/WAVE.html
 template <std::floating_point T>
 std::vector<unsigned char> EncodeSamples(const Sound<T>& sound,
@@ -151,7 +151,7 @@ void WavWriter<T>::Write(const Sound<T>& signal,
   }
 
   // Write all the encoded frames to the file. drwav_uninit is called before
-  // The check, so the file is closed and its header completed in any case
+  // the check, so the file is closed and its header completed in any case
   const drwav_uint64 frames_written =
       drwav_write_pcm_frames(&wav, num_frames, bytes.data());
   drwav_uninit(&wav);
@@ -162,7 +162,7 @@ void WavWriter<T>::Write(const Sound<T>& signal,
 }
 
 // Explicit instantiation: the template code is generated here for float and
-// Double only
+// double only
 template class WavWriter<float>;
 template class WavWriter<double>;
 }  // namespace signal_processing
