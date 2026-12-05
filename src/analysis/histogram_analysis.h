@@ -5,13 +5,13 @@
 #ifndef PCSC_PROJECT_ANALYSIS_HISTOGRAM_ANALYSIS_H_
 #define PCSC_PROJECT_ANALYSIS_HISTOGRAM_ANALYSIS_H_
 
+#include <algorithm>
 #include <concepts>
 #include <cstddef>
 #include <span>
 #include <stdexcept>
 #include <utility>
 #include <vector>
-#include <algorithm>
 
 #include "analysis/analysis.h"
 #include "data/plot_labels.h"
@@ -21,9 +21,14 @@ namespace signal_processing {
 template <std::floating_point T>
 class HistogramAnalysis : public Analysis<T> {
  public:
-  explicit HistogramAnalysis(std::size_t num_bins) : num_bins_(num_bins) {
-    if (num_bins_ == 0)
+  explicit HistogramAnalysis(std::size_t num_bins,
+                             PlotLabels labels = {.title = "Intensity Histogram",
+                                                  .x_label = "Intensity",
+                                                  .y_label = "Probability"})
+      : num_bins_(num_bins), labels_(std::move(labels)) {
+    if (num_bins_ == 0) {
       throw std::invalid_argument("Number of bins must be greater than 0");
+    }
   }
 
   Series Compute(std::span<const T> values) const override {
@@ -59,14 +64,12 @@ class HistogramAnalysis : public Analysis<T> {
                      return static_cast<double>(count) / total;
                    });
 
-    PlotLabels labels = {.title = "Intensity Histogram",
-                         .x_label = "Intensity",
-                         .y_label = "Probability"};
-    return Series(std::move(x), std::move(y), std::move(labels));
+    return Series(std::move(x), std::move(y), labels_);
   }
 
  private:
   std::size_t num_bins_;
+  PlotLabels labels_;
 };
 }  // namespace signal_processing
 
