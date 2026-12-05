@@ -64,7 +64,7 @@ PgmHeader ReadHeader(std::istream& read_file) {
 }
 
 // Reads the ASCII (P2) pixels and divides them by max value, so that they
-// Are in [0, 1]
+// are in [0, 1]
 template <std::floating_point T>
 void ReadAsciiPixels(std::istream& read_file, const PgmHeader& header,
                      std::span<T> pixels) {
@@ -79,7 +79,7 @@ void ReadAsciiPixels(std::istream& read_file, const PgmHeader& header,
 }
 
 // Reads the binary (P5) pixels and divides them by max value, so that they
-// Are in [0, 1]
+// are in [0, 1]
 template <std::floating_point T>
 void ReadBinaryPixels(std::istream& read_file, const PgmHeader& header,
                       std::span<T> pixels) {
@@ -108,10 +108,18 @@ void ReadBinaryPixels(std::istream& read_file, const PgmHeader& header,
 
 }  // namespace
 
+int ReadPgmMaxValue(const std::filesystem::path& path) {
+  std::ifstream read_file(path, std::ios::binary);
+  if (!read_file.is_open())
+    throw std::runtime_error("Could not open file: " + path.string());
+  const PgmHeader header = ReadHeader(read_file);
+  return header.max_value;
+}
+
 template <std::floating_point T>
 Image<T> PgmReader<T>::Read(const std::filesystem::path& path) const {
   // Binary mode: P5 pixels are raw bytes and must not be altered by newline
-  // Translation; the >> reads used for P2 work in binary mode as well
+  // translation; the >> reads used for P2 work in binary mode as well
   std::ifstream read_file(path, std::ios::binary);
   if (!read_file.is_open())
     throw std::runtime_error("Could not open file: " + path.string());
@@ -137,7 +145,7 @@ Image<T> PgmReader<T>::Read(const std::filesystem::path& path) const {
 }
 
 // Explicit instantiation: the template code is generated here for float and
-// Double only
+// double only
 template class PgmReader<float>;
 template class PgmReader<double>;
 }  // namespace signal_processing
