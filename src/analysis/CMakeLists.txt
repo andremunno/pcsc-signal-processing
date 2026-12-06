@@ -1,4 +1,4 @@
 add_library(analysis STATIC analysis.h histogram_analysis.h output.h
-        gnuplot_output.h gnuplot_output.cpp)
+        gnuplot_output.h gnuplot_output.cpp series.h plot_labels.h)
 target_link_libraries(analysis PUBLIC data PRIVATE gnuplot_iostream)
 target_compile_options(analysis PRIVATE -Wall -Wextra -Wpedantic)
