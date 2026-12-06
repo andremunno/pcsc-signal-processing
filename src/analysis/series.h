@@ -9,7 +9,7 @@
 #include <utility>
 #include <vector>
 
-#include "data/plot_labels.h"
+#include "plot_labels.h"
 
 namespace signal_processing {
 /// @brief A list of (x,y) points with labels, produced by an Analysis and
