@@ -31,7 +31,7 @@ template <std::floating_point T, std::size_t N>
 class HistogramAnalysis : public Analysis<T, N> {
  public:
   /// @brief Creates a histogram analysis.
-  /// @param num_bins Number of equal width bins (from the command line)
+  /// @param num_bins Number of equal width bins (from the configuration file)
   /// @param labels Title and axis names of every resulting plot. It defaults to
   /// "Intensity Histogram", "Intensity", "Probability".
   /// @throws std::invalid_argument If @p num_bins is 0
