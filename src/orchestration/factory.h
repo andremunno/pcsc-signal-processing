@@ -36,6 +36,8 @@ template <SignalType S>
 std::unique_ptr<Reader<S>> MakeReader() {
   using T = typename S::SampleType;
   if constexpr (S::kDimension == 2) {
+    // make_unique creates an object of type <...> on the heap and returns the
+    // unique_ptr to it
     return std::make_unique<PgmReader<T>>();
   } else {
     return std::make_unique<WavReader<T>>();
@@ -55,8 +57,10 @@ template <SignalType S>
 std::unique_ptr<Writer<S>> MakeWriter(const Config& config) {
   using T = typename S::SampleType;
   if constexpr (S::kDimension == 2) {
-    const int max_value = config.max_value_auto ? ReadPgmMaxValue(config.input)
-                                                : config.max_value;
+    int max_value = config.max_value;
+    if (config.max_value_auto) {
+      max_value = ReadPgmMaxValue(config.input);
+    }
     return std::make_unique<PgmWriter<T>>(config.policy, max_value);
   } else {
     return std::make_unique<WavWriter<T>>(config.policy);
@@ -111,11 +115,17 @@ std::vector<typename Pipeline<S>::AnalysisStep> MakeAnalysisSteps(
       throw std::invalid_argument("Unknown analysis step type \"" + spec.type +
                                   "\"");
     }
-    const std::string default_title = spec.stage == AnalysisStage::kInput
-                                          ? "Histogram of the input"
-                                          : "Histogram of the output";
+    std::string default_title = "Histogram of the output";
+    if (spec.stage == AnalysisStage::kInput) {
+      default_title = "Histogram of the input";
+    }
+    // Images store intensities, sounds store amplitudes (can be negative)
+    std::string x_label = "Amplitude";
+    if constexpr (N == 2) {
+      x_label = "Intensity";
+    }
     PlotLabels labels{.title = spec.title.value_or(default_title),
-                      .x_label = "Intensity",
+                      .x_label = x_label,
                       .y_label = "Probability"};
     typename Pipeline<S>::AnalysisStep step;
     step.analysis =
