@@ -4,6 +4,7 @@
 
 #include "orchestration/run.h"
 
+#include <filesystem>
 #include <stdexcept>
 #include <string>
 
@@ -13,16 +14,30 @@
 #include "orchestration/pipeline.h"
 
 namespace signal_processing {
-namespace {  // unnamed namespace to keep things private and not accessible to
-             // other files
+namespace {
+/// @brief Creates the parent directories of a file if they do not exist
+/// @param file Path of a file that will be written
+void CreateParentDirectories(const std::filesystem::path& file) {
+  if (file.has_parent_path()) {
+    std::filesystem::create_directories(file.parent_path());
+  }
+}
+
 /// @brief Builds the pipeline for one kind of signal and runs it
 ///
 /// The factory builds every part (reader, writer, filters, analyses) from the
 /// configuration. The pipeline then reads, analyses, filters and writes.
+/// The directories of the output file and of the plots are created first.
 /// @tparam S Signal type to process (Image<double> or Sound<double>)
 /// @param config Configuration of the run
 template <SignalType S>
 void RunPipeline(const Config& config) {
+  CreateParentDirectories(config.output);
+  for (const AnalysisSpec& analysis : config.analyses) {
+    if (analysis.plot) {
+      CreateParentDirectories(*analysis.plot);
+    }
+  }
   const Pipeline<S> pipeline(MakeReader<S>(), MakeWriter<S>(config),
                              MakeFilters<S>(config.filters),
                              MakeAnalysisSteps<S>(config.analyses));
@@ -43,8 +58,8 @@ void Run(const Config& config) {
   } else if (input_ext == ".wav") {
     RunPipeline<Sound<double>>(config);
   } else {
-    throw std::invalid_argument("unsupported file type \"" + input_ext +
-                                "\" (expected .pgm or wav)");
+    throw std::invalid_argument("Unsupported file type \"" + input_ext +
+                                "\" (expected .pgm or .wav)");
   }
 }
 }  // namespace signal_processing
