@@ -5,11 +5,11 @@
 
 input = "examples/data/nuclei_a.pgm"
 output = "out/nuclei_smooth.pgm"
-max_value = "auto"            # keep the 12-bit scale (4095) of the input
+max_value = "auto"            # keep the scale of the input (255)
 
 [[filters]]
-type = "lowpass"
-cutoff = 0.2
+type = "highpass"
+cutoff = 0.08
 
 [[analyses]]
 type = "histogram"
