@@ -1,0 +1,26 @@
+# Smooths the fluorescence image of nuclei before isolating them.
+# The low-pass removes the grainy texture inside each nucleus while keeping
+# its outline, so that a single intensity level separates nuclei from the
+# background.
+
+input = "examples/data/nuclei_a.pgm"
+output = "out/nuclei_smooth.pgm"
+max_value = "auto"            # keep the 12-bit scale (4095) of the input
+
+[[filters]]
+type = "lowpass"
+cutoff = 0.2
+
+[[analyses]]
+type = "histogram"
+bins = 128
+stage = "input"
+title = "Nuclei: original intensities"
+plot = "out/nuclei_hist_input.png"
+
+[[analyses]]
+type = "histogram"
+bins = 128
+stage = "output"
+title = "Nuclei: intensities after the low-pass"
+plot = "out/nuclei_hist_output.png"
