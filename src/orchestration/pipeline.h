@@ -93,6 +93,7 @@ class Pipeline {
   /// @param signal Signal to analyse (read only)
   /// @param stage Which analyses to run (before or after the filters)
   void RunAnalysis(const S& signal, AnalysisStage stage) const {
+    // there might be more than one plot for each stage
     for (const AnalysisStep& step : analyses_) {
       if (step.stage != stage) {
         continue;  // continue jumps to the next step
