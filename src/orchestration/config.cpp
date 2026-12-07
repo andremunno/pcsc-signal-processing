@@ -163,6 +163,10 @@ std::vector<AnalysisSpec> ReadAnalyses(const toml::table& root) {
 }  // namespace
 
 Config ReadConfig(const std::filesystem::path& path) {
+  if (!std::filesystem::exists(path)) {
+    throw std::runtime_error("Configuration file \"" + path.string() +
+                             "\" does not exist");
+  }
   const toml::table root = toml::parse_file(path.string());
 
   Config config;
