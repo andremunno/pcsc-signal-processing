@@ -120,28 +120,43 @@ void GnuplotOutput::Show(std::span<const Plot> plots) const {
         "GnuplotOutput: nothing to show, no plot given");
   }
   const std::size_t n = plots.size();
-  Gnuplot gp;
   if (!output_file_.empty()) {
     const std::filesystem::path directory = output_file_.parent_path();
     if (!directory.empty() && !std::filesystem::exists(directory)) {
       throw std::runtime_error("GnuplotOutput: directory does not exist: " +
                                directory.string());
     }
-    // The image gets taller with the number of panels
-    gp << "set terminal pngcairo size 800," << 400 * n << "\n";
-    gp << "set output '" << output_file_.string() << "'\n";
+    // An old file would hide a failure of gnuplot in the check below
+    std::filesystem::remove(output_file_);
   }
-  gp << "set style fill solid\n";
 
-  // More than one plot: one panel each, stacked vertically
-  if (n > 1) {
-    gp << "set multiplot layout " << n << ",1\n";
-  }
-  for (const Plot& plot : plots) {
-    PlotPanel(gp, plot);
-  }
-  if (n > 1) {
-    gp << "unset multiplot\n";
+  {
+    Gnuplot gp;
+    if (!output_file_.empty()) {
+      // The image gets taller with the number of panels
+      gp << "set terminal pngcairo size 800," << 400 * n << "\n";
+      gp << "set output '" << output_file_.string() << "'\n";
+    }
+    gp << "set style fill solid\n";
+
+    // More than one plot: one panel each, stacked vertically
+    if (n > 1) {
+      gp << "set multiplot layout " << n << ",1\n";
+    }
+    for (const Plot& plot : plots) {
+      PlotPanel(gp, plot);
+    }
+    if (n > 1) {
+      gp << "unset multiplot\n";
+    }
+  }  // gp is destroyed here: it closes the pipe and waits for gnuplot to end
+
+  // gnuplot-iostream does not report a missing gnuplot program, so we check
+  // that the file was really written
+  if (!output_file_.empty() && !std::filesystem::exists(output_file_)) {
+    throw std::runtime_error("GnuplotOutput: could not write \"" +
+                             output_file_.string() +
+                             "\" (is gnuplot installed?)");
   }
 }
 }  // namespace signal_processing

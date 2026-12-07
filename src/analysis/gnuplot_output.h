@@ -27,7 +27,8 @@ class GnuplotOutput final : public Output {
   /// @param plots Panels to draw
   /// @throws std::invalid_argument If @p plots is empty
   /// @throws std::runtime_error If the directory of the PNG file does not
-  ///         exist
+  ///         exist, or if the PNG file was not written (ex: gnuplot is not
+  ///         installed)
   void Show(std::span<const Plot> plots) const override;
 
  private:
