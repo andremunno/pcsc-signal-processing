@@ -2,3 +2,5 @@ cmake-build-*/
 build/
 .idea/
 docs/html/
+out/
+.DS_Store
