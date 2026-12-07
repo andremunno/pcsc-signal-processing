@@ -1,7 +1,6 @@
 @startuml
 ' ============================================================
-'  signal_processing — class design (v7: aligned with the code of 3 Dec 2026, concepts on every template;
-'  orchestration package is still a plan)
+'  signal_processing — class design (v10: aligned with the code of 8 Dec 2026)
 '  Convention: std:: omitted in types (size_t = std::size_t,
 '  complex<T> = std::complex<T>, path = std::filesystem::path, ...)
 ' ============================================================
@@ -15,7 +14,7 @@ skinparam ranksep 60
 hide empty members
 hide circle
 
-title namespace signal_processing
+title namespace signal_processing — C++ class design v10
 
 legend top right
   Types: std:: omitted (size_t, vector, array, span, string, complex, path)
@@ -33,7 +32,7 @@ package "Data family" #F2F7FF {
     or T = complex<float | double | long double>
   }
 
-  class "SignalType<S>" as SignalType <<concept>> {
+  class "SignalType~<S>" as SignalType <<concept>> {
     s.num_channels() convertible to size_t
     s.channel(i) valid
   }
@@ -59,6 +58,8 @@ package "Data family" #F2F7FF {
   }
 
   class "Signal<floating_point T, N>" as Signal {
+    + {static} kDimension : size_t = N
+    + SampleType = T <<alias>>
     - channels_ : vector<Data<T, N>>
     --
     + Signal(channels : vector<Data<T, N>>)
@@ -91,30 +92,12 @@ package "Data family" #F2F7FF {
     - ApplyElementWise<invocable<complex<T>> F>(f : F) const : Data<T, N>
   }
 
-  class Series {
-    - x_values_ : vector<double>
-    - y_values_ : vector<double>
-    - label_ : PlotLabels
-    --
-    + Series(x : vector<double>, y : vector<double>, label : PlotLabels)
-    + x_values() const : span<const double>
-    + y_values() const : span<const double>
-    + label() const : const PlotLabels&
-  }
-
-  struct PlotLabels {
-    + title : string
-    + x_label : string
-    + y_label : string
-  }
-
   Data     ..> Scalar   : constrained by
   Signal   ..> SignalType : satisfies
   Signal   *-- Data     : channels
   Signal   <|-- Image   : N = 2
   Signal   <|-- Sound   : N = 1
   Spectrum *-- Data     : coefficients\n(complex<T>)
-  Series   *-- PlotLabels
 }
 
 ' ===================== I/O =====================
@@ -133,6 +116,10 @@ package "Input / Output files" #F4FFF2 {
   enum OutOfRangePolicy {
     kClamp
     kRescale
+  }
+
+  class pgm_reader <<functions>> {
+    + ReadPgmMaxValue(path : const path&) : int
   }
 
   class "PgmReader<T = double>" as PgmReader <<final>> {
@@ -175,10 +162,6 @@ package "Processing" #FFF8F0 {
     + Inverse1D<T>(data : span<complex<T>>) : void
     + Forward<T, N>(data : Data<complex<T>, N>&) : void
     + Inverse<T, N>(data : Data<complex<T>, N>&) : void
-    .. internal ..
-    DirectDft, Transform (recursive radix-2,
-    direct DFT for odd lengths), TransformAlongAxis,
-    TransformAxes<Axis> (compile-time recursion on N)
   }
 
   class spectrum_conversion <<functions>> {
@@ -228,77 +211,176 @@ package "Processing" #FFF8F0 {
 ' ===================== ANALYSIS / PLOT =====================
 package "Analysis & visualisation" #FBF2FF {
 
-  abstract class "Analysis<T>" as Analysis {
+  abstract class "Analysis<floating_point T, N>" as Analysis {
     + virtual ~Analysis()
-    {abstract} + Compute(values : span<const T>) const : Series
+    + Analyze(signal : const Signal<T, N>&) const : vector<Plot>
+    {abstract} # ComputeChannel(channel : const Data<T, N>&) const : Plot
   }
 
-  class "HistogramAnalysis<T>" as HistogramAnalysis {
+  class "HistogramAnalysis<T, N>" as HistogramAnalysis {
     - num_bins_ : size_t
+    - labels_ : PlotLabels
     --
-    + HistogramAnalysis(num_bins : size_t)
-    + Compute(values : span<const T>) const : Series
+    + HistogramAnalysis(num_bins : size_t, labels : PlotLabels)
+    # ComputeChannel(channel : const Data<T, N>&) const : Plot
+  }
+
+  class "ContourAnalysis<T>" as ContourAnalysis <<final>> {
+    - level_ : double
+    - level_auto_ : bool
+    - labels_ : PlotLabels
+    --
+    + ContourAnalysis(level : double, level_auto : bool, labels : PlotLabels)
+    # ComputeChannel(channel : const Data<T, 2>&) const : Plot
+    - {static} FormatLevel(level : double) : string
+  }
+
+  struct Plot {
+    + labels : PlotLabels
+    + style : PlotStyle
+    + series : vector<Series>
+    + background : optional<Data<double, 2>>
+  }
+
+  enum PlotStyle {
+    kBoxes
+    kLines
+  }
+
+  class Series {
+    - x_values_ : vector<double>
+    - y_values_ : vector<double>
+    --
+    + Series(x : vector<double>, y : vector<double>)
+    + x_values() const : span<const double>
+    + y_values() const : span<const double>
+  }
+
+  struct PlotLabels {
+    + title : string
+    + x_label : string
+    + y_label : string
   }
 
   abstract class Output {
     + virtual ~Output()
-    {abstract} + Show(series : const Series&) const : void
+    {abstract} + Show(plots : span<const Plot>) const : void
   }
+
   class GnuplotOutput <<final>> {
     - output_file_ : path
     --
     + GnuplotOutput(output_file : path = {})
-    + Show(series : const Series&) const : void
+    + Show(plots : span<const Plot>) const : void
   }
 
   Analysis <|-- HistogramAnalysis
+  Analysis <|-- ContourAnalysis : N = 2
+  note bottom of ContourAnalysis
+    Contours by marching squares.
+    level_auto: level chosen with Otsu's method.
+    (helpers in namespace internal, tested separately)
+  end note
+  Plot *-- PlotLabels
+  Plot *-- Series
+  Plot ..> PlotStyle
   Output   <|-- GnuplotOutput
 }
 
 ' ===================== ORCHESTRATION =====================
-package "Orchestration (planned, not implemented yet)" #F5F5F5 {
+package "Orchestration" #F5F5F5 {
 
-  struct Config {
-    + input_path : string
-    + output_path : string
-    + filters : vector<FilterSpec>
-    + histogram_bins : size_t
-    + plot : bool
+  enum AnalysisStage {
+    kInput
+    kOutput
   }
 
   struct FilterSpec {
-    + name : string
-    + parameter : double
+    + type : string
+    + cutoff : double
   }
 
-  class config <<namespace>> {
-    + ParseArguments(argc : int, argv : char**) : Config
+  struct AnalysisSpec {
+    + type : string
+    + bins : size_t
+    + level : double
+    + level_auto : bool
+    + stage : AnalysisStage
+    + input_background : bool
+    + title : optional<string>
+    + plot : optional<path>
   }
 
-  class factory <<namespace>> {
-    + MakeFilter<T, N>(spec : const FilterSpec&) : unique_ptr<Filter<T, N>>
-    + MakeMask<T>(name : string, parameter : T) : unique_ptr<Mask<T>>
+  struct Config {
+    + input : path
+    + output : path
+    + policy : OutOfRangePolicy
+    + max_value : int
+    + max_value_auto : bool
+    + filters : vector<FilterSpec>
+    + analyses : vector<AnalysisSpec>
   }
 
-  class "Pipeline<T, N>" as Pipeline {
-    - reader_ : unique_ptr<Reader<S>>
-    - writer_ : unique_ptr<Writer<S>>
+  class config <<functions>> {
+    + ReadConfig(path : const path&) : Config
+  }
+
+  class factory <<functions>> {
+    + MakeReader~<S>() : unique_ptr<Reader~<S>>
+    + MakeWriter~<S>(config : const Config&) : unique_ptr<Writer~<S>>
+    + MakeFilters~<S>(specs) : vector<unique_ptr<Filter<T, N>>>
+    + MakeAnalysisSteps~<S>(specs) : vector<Pipeline~<S>::AnalysisStep>
+  }
+
+  class "Pipeline<SignalType S>" as Pipeline {
+    + T = S::SampleType <<alias>>
+    + {static} N : size_t = S::kDimension
+    - reader_ : unique_ptr<Reader~<S>>
+    - writer_ : unique_ptr<Writer~<S>>
     - filters_ : vector<unique_ptr<Filter<T, N>>>
-    - analysis_ : unique_ptr<Analysis<T>>
-    - output_ : unique_ptr<Output>
+    - analyses_ : vector<AnalysisStep>
     --
-    + Pipeline(config : const Config&)
-    + Run() const : void
+    + Pipeline(reader, writer, filters, analyses)
+    + Run(input : const path&, output : const path&) const : void
+    - RunAnalysis(signal : const S&, stage : AnalysisStage, input : const S&) const : void
+    - NeedsInputBackground() const : bool
+    - {static} UseAsBackground(input : const S&, plots : vector<Plot>&) : void
+  }
+
+  struct "Pipeline~<S>::AnalysisStep" as AnalysisStep {
+    + analysis : unique_ptr<Analysis<T, N>>
+    + stage : AnalysisStage
+    + output : unique_ptr<Output>
+    + input_background : bool
+  }
+
+  class run <<functions>> {
+    + Run(config : const Config&) : void
+    - RunPipeline~<S>(config) : void
+    - CreateParentDirectories(file : const path&) : void
+  }
+
+  class main <<executable>> {
+    main(argc, argv) : int
   }
 
   Config *-- FilterSpec
+  Config *-- AnalysisSpec
+  AnalysisSpec ..> AnalysisStage
   config ..> Config : creates
+  Pipeline *-- AnalysisStep
+  AnalysisStep ..> AnalysisStage
+  main ..> config : ReadConfig
+  main ..> run : Run
+  run ..> factory : uses
+  run ..> Pipeline : creates\n(Image<double> or Sound<double>)
 }
 
 ' ===================== EXTERNAL LIBRARIES =====================
 package "External libraries" #EEEEEE {
   class dr_wav <<library>>
   class "gnuplot-iostream" as gnuplot <<library>>
+  class "toml++" as toml <<library>>
 }
 
 ' ===================== DEPENDENCIES =====================
@@ -317,19 +399,29 @@ spectrum_conversion ..> fft      : uses
 spectrum_conversion ..> Spectrum : creates
 fft           ..> Data     : uses
 
-Analysis ..> Series : creates
-Output   ..> Series : uses
+Analysis ..> Signal : analyses
+Analysis ..> Plot : creates
+Output   ..> Plot : draws
+Plot     ..> Data : background
 GnuplotOutput ..> gnuplot : uses
+config ..> toml : uses
 
 Pipeline *-- Reader
 Pipeline *-- Writer
 Pipeline *-- Filter
-Pipeline *-- Analysis
-Pipeline *-- Output
-Pipeline ..> Signal  : uses
-Pipeline ..> factory : uses
-Pipeline ..> Config  : uses
-factory  ..> Filter  : creates
+AnalysisStep *-- Analysis
+AnalysisStep *-- Output
+Pipeline ..> SignalType : constrained by
+factory  ..> PgmReader : creates
+factory  ..> WavReader : creates
+factory  ..> PgmWriter : creates
+factory  ..> WavWriter : creates
+factory  ..> pgm_reader : uses
+Pipeline ..> Plot : sets background
+factory  ..> FourierFilter : creates
 factory  ..> Mask    : creates
+factory  ..> HistogramAnalysis : creates
+factory  ..> ContourAnalysis : creates
+factory  ..> GnuplotOutput : creates
 
 @enduml
