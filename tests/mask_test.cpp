@@ -1,0 +1,47 @@
+/// @file
+/// @brief Tests of the ideal low-pass and high-pass masks
+
+#include <gtest/gtest.h>
+
+#include <stdexcept>
+
+#include "processing/high_pass_mask.h"
+#include "processing/low_pass_mask.h"
+
+namespace signal_processing {
+namespace {
+
+TEST(LowPassMaskTest, KeepsTheFrequenciesUpToTheCutoff) {
+  const LowPassMask<double> mask(0.2);
+  EXPECT_EQ(mask.Gain(0.0), 1.0);
+  EXPECT_EQ(mask.Gain(0.1), 1.0);
+  EXPECT_EQ(mask.Gain(0.2), 1.0);  // the cutoff itself is kept
+  EXPECT_EQ(mask.Gain(0.3), 0.0);
+  EXPECT_EQ(mask.Gain(0.5), 0.0);
+}
+
+TEST(HighPassMaskTest, KeepsTheFrequenciesFromTheCutoff) {
+  const HighPassMask<double> mask(0.2);
+  EXPECT_EQ(mask.Gain(0.0), 0.0);
+  EXPECT_EQ(mask.Gain(0.1), 0.0);
+  EXPECT_EQ(mask.Gain(0.2), 1.0);  // the cutoff itself is kept
+  EXPECT_EQ(mask.Gain(0.3), 1.0);
+}
+
+TEST(MaskTest, LowPassAndHighPassAreComplementaryAwayFromTheCutoff) {
+  const LowPassMask<double> low(0.2);
+  const HighPassMask<double> high(0.2);
+  for (const double f : {0.0, 0.05, 0.15, 0.25, 0.4, 0.5}) {
+    EXPECT_EQ(low.Gain(f) + high.Gain(f), 1.0) << "f = " << f;
+  }
+}
+
+TEST(MaskTest, RejectsANonPositiveCutoff) {
+  EXPECT_THROW(LowPassMask<double>(0.0), std::invalid_argument);
+  EXPECT_THROW(LowPassMask<double>(-0.1), std::invalid_argument);
+  EXPECT_THROW(HighPassMask<double>(0.0), std::invalid_argument);
+  EXPECT_THROW(HighPassMask<double>(-0.1), std::invalid_argument);
+}
+
+}  // namespace
+}  // namespace signal_processing
