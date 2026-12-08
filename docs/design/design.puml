@@ -1,6 +1,6 @@
 @startuml
 ' ============================================================
-'  signal_processing — class design (v10: aligned with the code of 8 Dec 2026)
+'  signal_processing — class design (v11: aligned with the code of 8 Dec 2026, afternoon)
 '  Convention: std:: omitted in types (size_t = std::size_t,
 '  complex<T> = std::complex<T>, path = std::filesystem::path, ...)
 ' ============================================================
@@ -14,7 +14,7 @@ skinparam ranksep 60
 hide empty members
 hide circle
 
-title namespace signal_processing — C++ class design v10
+title namespace signal_processing — C++ class design v11
 
 legend top right
   Types: std:: omitted (size_t, vector, array, span, string, complex, path)
@@ -52,6 +52,7 @@ package "Data family" #F2F7FF {
     + values() const : span<const T>
     + Line(index : array<size_t, N-1>) : span<T>
     + Line(index : array<size_t, N-1>) const : span<const T>
+    + ForEachLine<invocable<span<T>> F>(axis : size_t, function : F) : void
     + begin() / end() [const]
     - FlatIndex(index : array<size_t, N>) const : size_t
     - LineStart(index : array<size_t, N-1>) const : size_t
@@ -85,7 +86,7 @@ package "Data family" #F2F7FF {
     + Spectrum(data : Data<complex<T>, N>)
     + Magnitude() const : Data<T, N>
     + Phase() const : Data<T, N>
-    + Frequency(axis : size_t, k : size_t) const : T
+    + BinFrequency(axis : size_t, k : size_t) const : T
     + RadialFrequencies() const : Data<T, N>
     + Scale(gains : const Data<T, N>&) : void
     + TakeData() : Data<complex<T>, N>
@@ -341,7 +342,7 @@ package "Orchestration" #F5F5F5 {
     - analyses_ : vector<AnalysisStep>
     --
     + Pipeline(reader, writer, filters, analyses)
-    + Run(input : const path&, output : const path&) const : void
+    + Process(input : const path&, output : const path&) const : void
     - RunAnalysis(signal : const S&, stage : AnalysisStage, input : const S&) const : void
     - NeedsInputBackground() const : bool
     - {static} UseAsBackground(input : const S&, plots : vector<Plot>&) : void

@@ -66,7 +66,7 @@
 
 ## 4. Program flow
 
-<!-- main -> ReadConfig -> Run -> factory -> Pipeline::Run
+<!-- main -> ReadConfig -> Run -> factory -> Pipeline::Process
      (read, input analyses, filters, output analyses, write) -->
 
 ## 5. Code structure
@@ -145,3 +145,6 @@
 <!-- Declaration of LLM use, consistent with the commit messages -->
 
 ## Authors
+
+- Andrea Munno
+- Georges Sakr
