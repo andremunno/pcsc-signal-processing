@@ -22,3 +22,4 @@ CLASS_GRAPH            = YES
 COLLABORATION_GRAPH    = YES
 TEMPLATE_RELATIONS     = YES
 UML_LOOK               = YES
+USE_MATHJAX            = YES
