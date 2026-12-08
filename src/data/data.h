@@ -18,7 +18,8 @@
 namespace signal_processing {
 
 /// @brief N dimensional array of scalar values
-/// holds 1 channel of a signal (an image signal for N = 2, a sound for N = 1)
+///
+/// It holds 1 channel of a signal (an image signal for N = 2, a sound for N = 1)
 /// or of a spectrum. The values live in a std::vector in row order.
 
 template <Scalar T, std::size_t N>

@@ -10,7 +10,8 @@
 #include <vector>
 
 namespace signal_processing {
-/// @brief A list of (x,y), produced by an Analysis and displayed by an Output.
+/// @brief A list of (x,y), produced by an Analysis and displayed by an Output
+///
 /// It is one curve inside a Plot.
 ///
 /// It owns its data. The vectors are moved in at construction and are read only

@@ -6,6 +6,7 @@ FILE_PATTERNS          = *.h *.cpp
 RECURSIVE              = YES
 STRIP_FROM_PATH        = src
 USE_MDFILE_AS_MAINPAGE = README.md
+IMAGE_PATH             = docs docs/design
 
 OUTPUT_DIRECTORY       = docs
 GENERATE_HTML          = YES
