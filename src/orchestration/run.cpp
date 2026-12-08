@@ -41,7 +41,7 @@ void RunPipeline(const Config& config) {
   const Pipeline<S> pipeline(MakeReader<S>(), MakeWriter<S>(config),
                              MakeFilters<S>(config.filters),
                              MakeAnalysisSteps<S>(config.analyses));
-  pipeline.Run(config.input, config.output);
+  pipeline.Process(config.input, config.output);
 }
 }  // namespace
 

@@ -65,26 +65,29 @@ class Pipeline {
         writer_(std::move(writer)),
         filters_(std::move(filters)),
         analyses_(std::move(analyses)) {
+    // unique_ptr converts to bool: true if it owns an object, false if null
     assert(reader_ && "Pipeline needs a reader");
     assert(writer_ && "Pipeline needs a writer");
-    for (const auto& filter : filters_) {
-      assert(filter && "Pipeline received an empty filter");
-    }
-    for (const AnalysisStep& step : analyses_) {
-      assert(step.analysis && "Pipeline received an empty analysis");
-    }
+    // The whole check is inside assert, so it disappears in Release (NDEBUG)
+    assert(std::ranges::none_of(filters_,
+                                [](const auto& filter) { return !filter; }) &&
+           "Pipeline received an empty filter");
+    assert(std::ranges::none_of(
+               analyses_,
+               [](const AnalysisStep& step) { return !step.analysis; }) &&
+           "Pipeline received an empty analysis");
   }
 
-  /// @brief Runs the whole job on one file
+  /// @brief Processes one file: the whole job, from reading to writing
   ///
-  /// Reads the input, runs the input stage analyses, applied every filter in
+  /// Reads the input, runs the input stage analyses, applies every filter in
   /// order, runs the output stage analyses, then writes the result
   /// @param input Path of the signal to read
   /// @param output Path where the processed signal is written
   /// @throws Whatever the parts throw (ex: std::runtime_error if a file cannot
   /// be read or written). Nothing is written if a step fails
-  void Run(const std::filesystem::path& input,
-           const std::filesystem::path& output) const {
+  void Process(const std::filesystem::path& input,
+               const std::filesystem::path& output) const {
     S signal = reader_->Read(input);
     RunAnalysis(signal, AnalysisStage::kInput, signal);
     // The filters change the signal in place: keep a copy of the input only if
@@ -127,7 +130,8 @@ class Pipeline {
     }
   }
 
-  /// @brief True if an output stage analysis draws on the input signal
+  /// @brief Tells if a copy of the input must be kept for the output stage
+  /// @return True if an output stage analysis draws on the input signal
   bool NeedsInputBackground() const {
     return std::ranges::any_of(analyses_, [](const AnalysisStep& step) {
       return step.stage == AnalysisStage::kOutput && step.input_background;
@@ -139,6 +143,8 @@ class Pipeline {
   ///
   /// Only images have a background: for other signals nothing changes. Plots
   /// without a background (ex: histograms) are left unchanged.
+  /// @param input Input signal, whose channels become the backgrounds
+  /// @param plots Plots of one analysis, modified in place
   static void UseAsBackground(const S& input, std::vector<Plot>& plots) {
     if constexpr (N == 2) {
       for (std::size_t i = 0; i < plots.size(); ++i) {
