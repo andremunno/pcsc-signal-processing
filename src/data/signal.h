@@ -34,9 +34,9 @@ class Signal {
   ///  S::SampleType)
   using SampleType = T;
 
-  /// @rbief Creates a signal from its channels
+  /// @brief Creates a signal from its channels
   /// @param channels Channels of the signal (moved in)
-  /// @thorws std::invalid_argument It @p channels is empty or the channels have
+  /// @throws std::invalid_argument If @p channels is empty or the channels have
   /// different shapes
   explicit Signal(std::vector<Data<T, N>> channels)
       : channels_(std::move(channels)) {
@@ -66,8 +66,8 @@ class Signal {
     return channels_[i];
   }
 
-  /// @brief Accesses one channel (which is read only)
-  /// @ return Number of channels (at least one)
+  /// @brief Number of channels of the signal
+  /// @return Number of channels (at least one)
   std::size_t num_channels() const { return channels_.size(); }
 
  private:

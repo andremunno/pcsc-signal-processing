@@ -296,6 +296,8 @@ class ContourAnalysis final : public Analysis<T, 2> {
 
  private:
   /// @brief Writes a level with 3 decimals, for the title
+  /// @param level Level of the contours
+  /// @return The level as text (ex: "0.250")
   static std::string FormatLevel(double level) {
     std::ostringstream text;
     text << std::fixed << std::setprecision(3) << level;

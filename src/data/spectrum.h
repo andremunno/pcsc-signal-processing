@@ -51,19 +51,25 @@ class Spectrum {
     return ApplyElementWise(arg_lambda);
   }
 
-  /// @brief Return the frequency represented by one bin along one axis
+  /// @brief Returns the frequency of bin @p k along one axis
   ///
-  /// Bins 0 to n/2 are the positive frequencies. The remaining bins are the
-  /// negative ones, as stored by the FFT. For example, take n = 8. Then bin 1 =
-  /// 1/8, bin 4 is 1/2, bin 7 is -1/8
+  /// Bin k stands for the wave that makes exactly k full oscillations along
+  /// the n samples of the axis, so its frequency is
+  /// @f[
+  ///   f_k = \begin{cases} k/n & k \le n/2 \\ (k - n)/n & k > n/2 \end{cases}
+  /// @f]
+  /// cycles per sample. For k > n/2 the samples of that wave are the same as
+  /// those of a wave with k - n oscillations (backwards), which is the
+  /// frequency kept. Example with n = 8: bin 1 is 1/8, bin 4 is 1/2, bin 7 is
+  /// -1/8. The frequencies depend only on n, not on the values.
   /// @param axis Axis number, which is smaller than N (checked by assert)
   /// @param k Bin number, smaller than the size of @p axis (checked by assert)
-  /// @return Frequency in cycles per sample, in [-1/2, 1/2].
-  /// @note For sound, multiply the sample rate to get Hz.
-  T Frequency(std::size_t axis, std::size_t k) const {
+  /// @return Frequency in cycles per sample, in [-1/2, 1/2]
+  /// @note For a sound, multiply by the sample rate to get Hz.
+  T BinFrequency(std::size_t axis, std::size_t k) const {
     assert(axis < N && "axis out of bounds");
-    const auto &shape_vect = data_.shape();
-    std::size_t const n = shape_vect[axis];
+    const auto& shape_vect = data_.shape();
+    const std::size_t n = shape_vect[axis];
     assert(k < n && "Number of bins out of bounds");
     if (k <= n / 2) return static_cast<T>(k) / n;
     return (static_cast<T>(k) - static_cast<T>(n)) / n;
@@ -86,7 +92,7 @@ class Spectrum {
       std::array<std::size_t, N> index = data_.MultiIndex(i);
       T sum_of_squares = T{0};
       for (std::size_t axis = 0; axis < N; ++axis) {
-        const T f = Frequency(axis, index[axis]);
+        const T f = BinFrequency(axis, index[axis]);
         sum_of_squares += f * f;
       }
       result(index) = std::sqrt(sum_of_squares);
