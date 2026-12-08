@@ -1,3 +1,7 @@
+/// @file
+/// @brief Implementation of WavWriter: encodes the samples as integer PCM
+/// and writes a WAV file
+
 #include "io/wav_writer.h"
 
 #include <algorithm>
@@ -18,8 +22,10 @@
 namespace signal_processing {
 
 namespace {
+// Integer PCM sizes accepted by the writer
 constexpr std::array<int, 3> kValidBitsPerSample{16, 24, 32};
 
+// Compares absolute values, to find the peak with std::max_element
 template <std::floating_point T>
 bool IsQuieter(T a, T b) {
   return std::abs(a) < std::abs(b);

@@ -1,3 +1,6 @@
+/// @file
+/// @brief Implementation of WavReader, based on the dr_wav library
+
 #include "io/wav_reader.h"
 
 #include <cstddef>

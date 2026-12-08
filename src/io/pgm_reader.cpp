@@ -1,3 +1,7 @@
+/// @file
+/// @brief Implementation of PgmReader and ReadPgmMaxValue: parses the header
+/// and the ASCII (P2) or binary (P5) pixels of a PGM file
+
 #include "io/pgm_reader.h"
 
 #include <cctype>
@@ -32,10 +36,10 @@ void SkipWhitespaceAndComments(std::istream& read_file) {
 
 // Fields of the PGM header
 struct PgmHeader {
-  std::string format;
-  int width = 0;
-  int height = 0;
-  int max_value = 0;
+  std::string format;  // "P2" (ASCII) or "P5" (binary)
+  int width = 0;       // Number of columns
+  int height = 0;      // Number of rows
+  int max_value = 0;   // Value of white
 };
 
 // Reads and validates the PGM header (format, width, height, max value)

@@ -1,3 +1,7 @@
+/// @file
+/// @brief Implementation of PgmWriter: encodes the pixels on 1 or 2 bytes and
+/// writes a binary (P5) PGM file
+
 #include "io/pgm_writer.h"
 
 #include <algorithm>
@@ -15,11 +19,14 @@ namespace signal_processing {
 
 namespace {
 
+// Writes the header of a binary (P5) PGM file
 void WriteHeader(std::ostream& output, std::size_t height, std::size_t width,
                  int max_value) {
   output << "P5\n" << width << ' ' << height << '\n' << max_value << '\n';
 }
 
+// Maps the values to [0, max_value] according to the policy and encodes them
+// as bytes (1 per pixel, or 2 if max_value >= 256)
 template <std::floating_point T>
 std::vector<unsigned char> EncodePixels(std::span<const T> values,
                                         OutOfRangePolicy policy,
