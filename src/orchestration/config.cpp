@@ -69,22 +69,46 @@ FilterSpec ParseFilter(const toml::table& table) {
   return filter;
 }
 
-// Reads one [[analyses]] table: type and bins are required, stage, title and
-// plot are optional (if missing, the defaults of AnalysisSpec are kept)
+// Reads one [[analyses]] table: type is required, then bins for a histogram
+// or level for a contour. stage, background, title and plot are optional (if
+// missing, the defaults of AnalysisSpec are kept)
 AnalysisSpec ParseAnalysis(const toml::table& table) {
   AnalysisSpec analysis;
   analysis.type = RequiredString(table, "type");
 
-  const auto bins = table["bins"];
-  if (!bins.is_integer() || bins.value_or(0) <= 0) {
-    throw std::invalid_argument(
-        "[[analyses]]: \"bins\" is missing or is not a positive integer");
+  if (analysis.type == "histogram") {
+    const auto bins = table["bins"];
+    if (!bins.is_integer() || bins.value_or(0) <= 0) {
+      throw std::invalid_argument(
+          "[[analyses]]: \"bins\" is missing or is not a positive integer");
+    }
+    // Safe conversion to an unsigned type: the value was checked to be
+    // positive
+    analysis.bins = static_cast<std::size_t>(bins.value_or(0));
+  } else if (analysis.type == "contour") {
+    // level is a number or "auto" (chosen from the image with Otsu's method)
+    const auto level = table["level"];
+    if (level.is_string() && level.value_or(std::string("")) == "auto") {
+      analysis.level_auto = true;
+    } else if (level.is_number()) {
+      analysis.level = level.value_or(0.0);
+    } else {
+      throw std::invalid_argument(
+          "[[analyses]]: \"level\" must be a number or \"auto\"");
+    }
   }
-  // Safe conversion to an unsigned type: the value was checked to be positive
-  analysis.bins = static_cast<std::size_t>(bins.value_or(0));
 
   if (table["stage"]) {
     analysis.stage = ParseStage(RequiredString(table, "stage"));
+  }
+  if (table["background"]) {
+    const std::string background = RequiredString(table, "background");
+    if (background == "input") {
+      analysis.input_background = true;
+    } else if (background != "analysed") {
+      throw std::invalid_argument(
+          "[[analyses]]: \"background\" must be \"input\" or \"analysed\"");
+    }
   }
   if (table["title"]) {
     analysis.title = RequiredString(table, "title");

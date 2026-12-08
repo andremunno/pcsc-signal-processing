@@ -15,6 +15,7 @@
 #include <utility>
 #include <vector>
 
+#include "analysis/contour_analysis.h"
 #include "analysis/gnuplot_output.h"
 #include "analysis/histogram_analysis.h"
 #include "analysis/plot_labels.h"
@@ -96,14 +97,14 @@ MakeFilters(const std::vector<FilterSpec>& specs) {
 
 /// @brief Creates the analyses requested in the configuration
 ///
-/// Each step gets a HistogramAnalysis, its stage, and a GnuplotOutput if a plot
-/// was requested (window or PNG file). Without a title, a default one is chosen
-/// from the stage.
+/// Each step gets a HistogramAnalysis or a ContourAnalysis, its stage, and a
+/// GnuplotOutput if a plot was requested (window or PNG file). Without a
+/// title, a default one is chosen from the stage.
 /// @tparam S Signal type the analyses will process
 /// @param specs Analyses as written in the [[analyses]] tables
 /// @return One Pipeline step per spec, in order
-/// @throws std::invalid_argument If an analysis type is unknown or the number
-/// of bins is 0
+/// @throws std::invalid_argument If an analysis type is unknown, the number
+/// of bins is 0, or a contour analysis is requested for a sound
 template <SignalType S>
 std::vector<typename Pipeline<S>::AnalysisStep> MakeAnalysisSteps(
     const std::vector<AnalysisSpec>& specs) {
@@ -111,26 +112,42 @@ std::vector<typename Pipeline<S>::AnalysisStep> MakeAnalysisSteps(
   constexpr std::size_t N = S::kDimension;
   std::vector<typename Pipeline<S>::AnalysisStep> steps;
   for (const AnalysisSpec& spec : specs) {
-    if (spec.type != "histogram") {
+    std::string stage_name = "output";
+    if (spec.stage == AnalysisStage::kInput) {
+      stage_name = "input";
+    }
+    typename Pipeline<S>::AnalysisStep step;
+    if (spec.type == "histogram") {
+      // Images store intensities, sounds store amplitudes (can be negative)
+      std::string x_label = "Amplitude";
+      if constexpr (N == 2) {
+        x_label = "Intensity";
+      }
+      PlotLabels labels{
+          .title = spec.title.value_or("Histogram of the " + stage_name),
+          .x_label = x_label,
+          .y_label = "Probability"};
+      step.analysis = std::make_unique<HistogramAnalysis<T, N>>(
+          spec.bins, std::move(labels));
+    } else if (spec.type == "contour") {
+      // ContourAnalysis only exists for images (N = 2): for a sound, this
+      // branch is not compiled and the error is reported at run time
+      if constexpr (N == 2) {
+        PlotLabels labels{
+            .title = spec.title.value_or("Contours of the " + stage_name),
+            .x_label = "Column",
+            .y_label = "Row"};
+        step.analysis = std::make_unique<ContourAnalysis<T>>(
+            spec.level, spec.level_auto, std::move(labels));
+      } else {
+        throw std::invalid_argument("Contour analysis needs an image (.pgm)");
+      }
+    } else {
       throw std::invalid_argument("Unknown analysis step type \"" + spec.type +
                                   "\"");
     }
-    std::string default_title = "Histogram of the output";
-    if (spec.stage == AnalysisStage::kInput) {
-      default_title = "Histogram of the input";
-    }
-    // Images store intensities, sounds store amplitudes (can be negative)
-    std::string x_label = "Amplitude";
-    if constexpr (N == 2) {
-      x_label = "Intensity";
-    }
-    PlotLabels labels{.title = spec.title.value_or(default_title),
-                      .x_label = x_label,
-                      .y_label = "Probability"};
-    typename Pipeline<S>::AnalysisStep step;
-    step.analysis =
-        std::make_unique<HistogramAnalysis<T, N>>(spec.bins, std::move(labels));
     step.stage = spec.stage;
+    step.input_background = spec.input_background;
     if (spec.plot) {
       step.output = std::make_unique<GnuplotOutput>(*spec.plot);
     }

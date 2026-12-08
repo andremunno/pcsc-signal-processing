@@ -28,9 +28,15 @@ struct FilterSpec {
 
 /// @brief An analysis to compute, as written in an [[analyses]] table
 struct AnalysisSpec {
-  std::string type; ///< Kind of analysis: "histogram"
+  std::string type; ///< Kind of analysis: "histogram" or "contour"
   std::size_t bins = 0; ///< Number of bins of the histogram
+  double level = 0.0; ///< Level of the contours (ignored if level_auto)
+  /// True if the contour level is chosen from the image (Otsu's method)
+  bool level_auto = false;
   AnalysisStage stage = AnalysisStage::kOutput;  ///< When it is computed
+  /// True if the plots are drawn on the input image instead of the analysed
+  /// one (key background = "input"; the default is "analysed")
+  bool input_background = false;
   /// Title of the plot; empty means a default title chosen from the stage
   std::optional<std::string> title;
   /// Where to plot the result: empty means no plot, an empty path opens a

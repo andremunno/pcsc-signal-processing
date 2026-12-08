@@ -5,16 +5,19 @@
 #ifndef PCSC_PROJECT_ORCHESTRATION_PIPELINE_H_
 #define PCSC_PROJECT_ORCHESTRATION_PIPELINE_H_
 
+#include <algorithm>
 #include <cassert>
 #include <cstddef>
 #include <filesystem>
 #include <memory>
+#include <optional>
 #include <utility>
 #include <vector>
 
 #include "analysis/analysis.h"
 #include "analysis/output.h"
 #include "analysis/plot.h"
+#include "data/data.h"
 #include "data/signal_type.h"
 #include "io/reader.h"
 #include "io/writer.h"
@@ -44,6 +47,9 @@ class Pipeline {
         AnalysisStage::kOutput;  ///< Before or after the filters
     std::unique_ptr<Output>
         output;  ///< Where to show the plots. Empty means no plot
+    /// Draw the plots on the input image instead of the analysed one (only
+    /// for images, and only for plots that have a background)
+    bool input_background = false;
   };
 
   /// @brief Creates a pipeline from its parts (all with std::move)
@@ -80,11 +86,21 @@ class Pipeline {
   void Run(const std::filesystem::path& input,
            const std::filesystem::path& output) const {
     S signal = reader_->Read(input);
-    RunAnalysis(signal, AnalysisStage::kInput);
+    RunAnalysis(signal, AnalysisStage::kInput, signal);
+    // The filters change the signal in place: keep a copy of the input only if
+    // an output analysis draws on it (no copy otherwise)
+    std::optional<S> original;
+    if (NeedsInputBackground()) {
+      original = signal;
+    }
     for (const auto& filter : filters_) {
       filter->Apply(signal);
     }
-    RunAnalysis(signal, AnalysisStage::kOutput);
+    if (original) {
+      RunAnalysis(signal, AnalysisStage::kOutput, *original);
+    } else {
+      RunAnalysis(signal, AnalysisStage::kOutput, signal);
+    }
     writer_->Write(signal, output);
   }
 
@@ -92,15 +108,47 @@ class Pipeline {
   /// @brief Runs the analyses of one stage and shows their plots
   /// @param signal Signal to analyse (read only)
   /// @param stage Which analyses to run (before or after the filters)
-  void RunAnalysis(const S& signal, AnalysisStage stage) const {
+  /// @param input Input signal, used as background by the steps that ask for
+  /// it (the same object as @p signal when there is no copy)
+  void RunAnalysis(const S& signal, AnalysisStage stage,
+                   const S& input) const {
     // there might be more than one plot for each stage
     for (const AnalysisStep& step : analyses_) {
       if (step.stage != stage) {
         continue;  // continue jumps to the next step
       }
-      const std::vector<Plot> plots = step.analysis->Analyze(signal);
+      std::vector<Plot> plots = step.analysis->Analyze(signal);
+      if (step.input_background) {
+        UseAsBackground(input, plots);
+      }
       if (step.output) {
         step.output->Show(plots);
+      }
+    }
+  }
+
+  /// @brief True if an output stage analysis draws on the input signal
+  bool NeedsInputBackground() const {
+    return std::ranges::any_of(analyses_, [](const AnalysisStep& step) {
+      return step.stage == AnalysisStage::kOutput && step.input_background;
+    });
+  }
+
+  /// @brief Replaces the background of each plot with the matching channel of
+  /// @p input (plot i shows channel i)
+  ///
+  /// Only images have a background: for other signals nothing changes. Plots
+  /// without a background (ex: histograms) are left unchanged.
+  static void UseAsBackground(const S& input, std::vector<Plot>& plots) {
+    if constexpr (N == 2) {
+      for (std::size_t i = 0; i < plots.size(); ++i) {
+        if (!plots[i].background) {
+          continue;
+        }
+        const Data<T, 2>& channel = input.channel(i);
+        Data<double, 2> background(channel.shape());
+        std::copy(channel.begin(), channel.end(), background.begin());
+        plots[i].background = std::move(background);
       }
     }
   }
