@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <array>
 #include <cassert>
+#include <concepts>
 #include <cstddef>
 #include <functional>
 #include <numeric>
@@ -113,6 +114,7 @@ class Data {
   /// Inverse of the operator(). For an image of shape {3,4}, MultiIndex returns
   /// {1,1}
   /// @param flat Position in values(), smaller than size() (checked by assert)
+  /// @return Index along each of the N axes
   std::array<std::size_t, N> MultiIndex(std::size_t flat) const {
     std::array<std::size_t, N> index{};
     assert(flat < size());
@@ -120,6 +122,46 @@ class Data {
       index[axis] = (flat / Stride(axis)) % shape_[axis];
     }
     return index;
+  }
+
+  /// @brief Applies a function to every line along one axis, in place
+  ///
+  /// A line is the set of entries whose indices differ only along @p axis:
+  /// for an image, axis 1 gives the rows and axis 0 the columns. Along any
+  /// axis but the last, the entries of a line are Stride(axis) apart in
+  /// memory, so each line is copied into a contiguous buffer, passed to
+  /// @p function, and copied back. The buffer is allocated once and reused
+  /// for every line.
+  /// @param axis Axis of the lines, smaller than N (checked by assert)
+  /// @param function Called once per line with a span of shape()[axis]
+  /// entries, which it may modify
+  template <std::invocable<std::span<T>> F>
+  void ForEachLine(std::size_t axis, F function) {
+    assert(axis < N);
+    const std::size_t stride = Stride(axis);
+    const std::size_t length = shape_[axis];
+    if (length == 0) return;
+    std::vector<T> line(length);
+    // Each line is reached from its first entry (index 0 along axis); its
+    // other entries follow stride apart. The first entries come in groups of
+    // stride consecutive positions, and a new group starts every
+    // stride * length positions. Example, a 3 x 4 image (positions 0 to 11):
+    //   axis 1 (rows):    stride 1, length 4, first entries 0, 4, 8
+    //   axis 0 (columns): stride 4, length 3, first entries 0, 1, 2, 3
+    const std::size_t block = stride * length;
+    for (std::size_t block_start = 0; block_start < size();
+         block_start += block) {
+      for (std::size_t offset = 0; offset < stride; ++offset) {
+        const std::size_t first = block_start + offset;  // first entry
+        for (std::size_t i = 0; i < length; ++i) {
+          line[i] = data_[first + i * stride];
+        }
+        function(std::span<T>(line));
+        for (std::size_t i = 0; i < length; ++i) {
+          data_[first + i * stride] = line[i];
+        }
+      }
+    }
   }
 
   /// @brief Return an iterator to the first entry (row-major order)
