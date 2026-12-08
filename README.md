@@ -10,13 +10,50 @@
 
 ## 1. Requirements
 
-### Dependencies fetched by CMake
-
-<!-- dr_libs, toml++, gnuplot-iostream, GoogleTest (FetchContent) -->
+The program is built with CMake. A few tools and one library must be installed
+on the system; the other libraries are downloaded by CMake during the first
+configuration (an internet connection is needed for that step only).
 
 ### Dependencies to install
 
-<!-- CMake, C++20 compiler, Boost, gnuplot -->
+| Dependency | Needed for | macOS (Homebrew) | Ubuntu / Debian |
+|---|---|---|---|
+| C++20 compiler (GCC 11 or newer, Clang 16 or newer) | building | `xcode-select --install` | `build-essential` |
+| CMake 3.20 or newer | building | `cmake` | `cmake` |
+| Git | downloading the libraries below | included in the Xcode tools | `git` |
+| Boost (iostreams, filesystem) | gnuplot-iostream, which sends the plots to gnuplot | `boost` | `libboost-iostreams-dev libboost-filesystem-dev` |
+| gnuplot, with the `pngcairo` terminal | drawing the plots of the analyses | `gnuplot` | `gnuplot` |
+| Doxygen and Graphviz (optional) | building the documentation | `doxygen graphviz` | `doxygen graphviz` |
+
+Everything at once:
+
+```bash
+# macOS
+xcode-select --install
+brew install cmake boost gnuplot doxygen graphviz
+
+# Ubuntu / Debian
+sudo apt install build-essential cmake git gnuplot doxygen graphviz \
+                 libboost-iostreams-dev libboost-filesystem-dev
+```
+
+The configuration checks the two that are easy to forget: a missing Boost stops
+it with the command to install it, and a missing gnuplot gives a warning (the
+program still builds and runs, but every analysis that draws a plot fails).
+
+Tested with Apple Clang 21.0 on macOS 26.6 (Apple silicon)
+
+### Dependencies fetched by CMake
+
+These libraries are declared with `FetchContent` in `CMakeLists.txt`, at a fixed
+version, and downloaded into the build directory (`_deps/`): nothing to install.
+
+| Library | Version | Used for | License |
+|---|---|---|---|
+| [dr_libs](https://github.com/mackron/dr_libs) (`dr_wav.h`) | commit `e381981` | reading and writing WAV files | Public domain or MIT-0 |
+| [toml++](https://github.com/marzer/tomlplusplus) | v3.4.0 | reading the configuration file | MIT |
+| [gnuplot-iostream](https://github.com/dstahlke/gnuplot-iostream) | commit `82b6f0b` | sending commands and data to gnuplot | MIT |
+| [GoogleTest](https://github.com/google/googletest) | v1.17.0 | unit tests | BSD 3-Clause |
 
 ## 2. Build
 

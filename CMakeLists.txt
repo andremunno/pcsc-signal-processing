@@ -23,6 +23,30 @@ FetchContent_Declare(
 
 FetchContent_MakeAvailable(googletest)
 
+# External programs and libraries that CMake cannot download: check them here,
+# so that a missing one gives a clear message instead of a failure deep inside
+# a dependency.
+
+# gnuplot-iostream needs Boost (iostreams, filesystem) to talk to gnuplot
+find_package(Boost COMPONENTS iostreams filesystem)
+if(NOT Boost_FOUND)
+    message(FATAL_ERROR
+            "Boost (iostreams, filesystem) not found, but gnuplot-iostream "
+            "needs it. Install it first:\n"
+            "  macOS:  brew install boost\n"
+            "  Ubuntu: sudo apt install libboost-iostreams-dev "
+            "libboost-filesystem-dev")
+endif()
+
+# gnuplot is only run when a plot is requested: the program builds without it
+find_program(GNUPLOT_EXECUTABLE gnuplot)
+if(NOT GNUPLOT_EXECUTABLE)
+    message(WARNING
+            "gnuplot not found: the program builds, but the analyses that "
+            "draw a plot will fail. Install it with \"brew install gnuplot\" "
+            "(macOS) or \"sudo apt install gnuplot\" (Ubuntu).")
+endif()
+
 set(GnuPlotIostream_BuildTests OFF CACHE BOOL "" FORCE)
 set(GnuPlotIostream_BuildExamples OFF CACHE BOOL "" FORCE)
 
