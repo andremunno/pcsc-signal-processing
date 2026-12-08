@@ -1,26 +1,28 @@
-# Smooths the fluorescence image of nuclei before isolating them.
-# The low-pass removes the grainy texture inside each nucleus while keeping
-# its outline, so that a single intensity level separates nuclei from the
-# background.
+# Outlines the nuclei of a fluorescence image.
+# The low-pass first removes the grainy texture inside each nucleus, then the
+# contour analysis draws the border of every nucleus at the level chosen by
+# Otsu's method, on top of the filtered image.
 
-input = "examples/data/nuclei_a.pgm"
-output = "out/nuclei_smooth.pgm"
+input = "examples/data/nuclei_b.pgm"
+output = "out/smooth_nuclei/nuclei_smooth.pgm"
 max_value = "auto"            # keep the scale of the input (255)
 
 [[filters]]
-type = "highpass"
-cutoff = 0.08
+type = "lowpass"
+cutoff = 0.2
 
+# Contours on the filtered image: clean outlines
 [[analyses]]
-type = "histogram"
-bins = 128
-stage = "input"
-title = "Nuclei: original intensities"
-plot = "out/nuclei_hist_input.png"
-
-[[analyses]]
-type = "histogram"
-bins = 128
+type = "contour"
+level = "auto"                # Otsu's method (or a number, e.g. 0.22)
 stage = "output"
-title = "Nuclei: intensities after the low-pass"
-plot = "out/nuclei_hist_output.png"
+background = "input"          # draw on the original image
+plot = "out/smooth_nuclei/nuclei_contours.png"
+
+# Contours on the original image, for comparison: ragged outlines and
+# spurious contours inside the nuclei
+[[analyses]]
+type = "contour"
+level = "auto"
+stage = "input"
+plot = "out/smooth_nuclei/nuclei_contours_input.png"

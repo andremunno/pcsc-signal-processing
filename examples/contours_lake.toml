@@ -1,0 +1,28 @@
+# Outlines Lake Geneva on a Sentinel-2 satellite image (true colour, 2018).
+# The colour image was turned into one "water" channel, blue minus red, and
+# resized to 768 x 512 pixels: water is bright, land is dark. On a plain
+# grayscale image the forests are as dark as the lake and the contour would
+# follow them too.
+# The low-pass removes the texture of the fields, then Otsu's method separates
+# water and land.
+
+input = "examples/data/lake_geneva.pgm"
+output = "out/contours_lake/lake_smooth.pgm"
+max_value = "auto"
+
+[[filters]]
+type = "lowpass"
+cutoff = 0.025
+
+[[analyses]]
+type = "contour"
+level = "auto"
+stage = "output"
+background = "input"          # draw on the original (unfiltered) image
+plot = "out/contours_lake/contours.png"
+
+[[analyses]]
+type = "histogram"
+bins = 64
+stage = "input"
+plot = "out/contours_lake/histogram_input.png"

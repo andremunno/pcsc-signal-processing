@@ -1,0 +1,26 @@
+# Outlines the lungs on an axial chest CT slice.
+# Source: Wikimedia Commons, "CT image of breast implants" (see README for
+# author and license), cropped to a square and resized to 512 x 512 pixels.
+# Air is dark and tissues are bright, so Otsu's method separates them well:
+# the contours follow the lungs, the main bronchi and the outline of the body.
+
+input = "examples/data/ct_chest.pgm"
+output = "out/contours_ct/ct_smooth.pgm"
+max_value = "auto"
+
+[[filters]]
+type = "lowpass"
+cutoff = 0.045
+
+[[analyses]]
+type = "contour"
+level = "auto"
+stage = "output"
+background = "input"          # draw on the original image
+plot = "out/contours_ct/contours.png"
+
+[[analyses]]
+type = "histogram"
+bins = 64
+stage = "output"
+plot = "out/contours_ct/histogram.png"
