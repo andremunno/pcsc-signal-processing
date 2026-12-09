@@ -12,10 +12,9 @@
 #include <utility>
 #include <vector>
 
-#include "gnuplot-iostream.h"
-
 #include "analysis/plot.h"
 #include "data/data.h"
+#include "gnuplot-iostream.h"
 
 namespace signal_processing {
 

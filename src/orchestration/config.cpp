@@ -8,9 +8,8 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
-#include <vector>
-
 #include <toml++/toml.hpp>
+#include <vector>
 
 namespace signal_processing {
 
@@ -51,8 +50,8 @@ AnalysisStage ParseStage(const std::string& text) {
   if (text == "output") {
     return AnalysisStage::kOutput;
   }
-  throw std::invalid_argument(
-      "stage must be \"input\" or \"output\", got \"" + text + "\"");
+  throw std::invalid_argument("stage must be \"input\" or \"output\", got \"" +
+                              text + "\"");
 }
 
 // ---- One table of an array ---------------------------------------------
@@ -116,7 +115,7 @@ AnalysisSpec ParseAnalysis(const toml::table& table) {
   if (table["plot"]) {
     const std::string plot = RequiredString(table, "plot");
     if (plot == "show") {
-      analysis.plot = std::filesystem::path();      // empty path: open a window
+      analysis.plot = std::filesystem::path();  // empty path: open a window
     } else {
       analysis.plot = std::filesystem::path(plot);  // path of the PNG file
     }

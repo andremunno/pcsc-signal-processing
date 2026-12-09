@@ -34,8 +34,8 @@ TEST(SpectrumTest, BinFrequenciesForAnEvenLength) {
   // Bin k is the wave with k oscillations along the n samples: k / n, and
   // (k - n) / n past the middle (negative frequencies)
   const Spectrum<double, 1> spectrum = UniformSpectrum(8, 0.0);
-  const std::vector<double> expected = {0.0,    0.125, 0.25,  0.375,
-                                        0.5,    -0.375, -0.25, -0.125};
+  const std::vector<double> expected = {0.0, 0.125,  0.25,  0.375,
+                                        0.5, -0.375, -0.25, -0.125};
   for (std::size_t k = 0; k < 8; ++k) {
     EXPECT_DOUBLE_EQ(spectrum.BinFrequency(0, k), expected[k]) << "k = " << k;
   }

@@ -54,8 +54,8 @@ std::vector<Complex> DefinitionDft(const std::vector<Complex>& x) {
   std::vector<Complex> result(n);
   for (std::size_t k = 0; k < n; ++k) {
     for (std::size_t j = 0; j < n; ++j) {
-      const double angle = -2.0 * kPi * static_cast<double>(j * k) /
-                           static_cast<double>(n);
+      const double angle =
+          -2.0 * kPi * static_cast<double>(j * k) / static_cast<double>(n);
       result[k] += x[j] * std::polar(1.0, angle);
     }
   }

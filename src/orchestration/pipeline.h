@@ -113,8 +113,7 @@ class Pipeline {
   /// @param stage Which analyses to run (before or after the filters)
   /// @param input Input signal, used as background by the steps that ask for
   /// it (the same object as @p signal when there is no copy)
-  void RunAnalysis(const S& signal, AnalysisStage stage,
-                   const S& input) const {
+  void RunAnalysis(const S& signal, AnalysisStage stage, const S& input) const {
     // there might be more than one plot for each stage
     for (const AnalysisStep& step : analyses_) {
       if (step.stage != stage) {

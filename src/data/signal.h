@@ -43,7 +43,7 @@ class Signal {
     if (channels_.empty()) {
       throw std::invalid_argument("Signal needs at least one channel");
     }
-    for (const Data<T, N> &current : channels_) {
+    for (const Data<T, N>& current : channels_) {
       if (current.shape() != channels_[0].shape()) {
         throw std::invalid_argument("Channels don't have the same shape");
       }
@@ -53,7 +53,7 @@ class Signal {
   /// @brief Access one channel
   /// @param i Channel number, smaller than num_channels() (checked by assert)
   /// @return Modifiable reference to the channel @p i
-  Data<T, N> &channel(std::size_t i) {
+  Data<T, N>& channel(std::size_t i) {
     assert(i < num_channels());
     return channels_[i];
   }
@@ -61,7 +61,7 @@ class Signal {
   /// @brief Access one channel
   /// @param i Channel number, smaller than num_channels() (checked by assert)
   /// @return Read only reference to the channel @p i
-  const Data<T, N> &channel(std::size_t i) const {
+  const Data<T, N>& channel(std::size_t i) const {
     assert(i < num_channels());
     return channels_[i];
   }
@@ -71,7 +71,7 @@ class Signal {
   std::size_t num_channels() const { return channels_.size(); }
 
  private:
-  std::vector<Data<T, N>> channels_; ///< The channels, all with the same shape
+  std::vector<Data<T, N>> channels_;  ///< The channels, all with the same shape
 };
 
 }  // namespace signal_processing

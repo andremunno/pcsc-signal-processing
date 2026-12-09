@@ -1,7 +1,7 @@
 /// @file
 /// @brief Tests of ComputeHistogram and HistogramAnalysis
 
-#include "analysis/histogram_analysis.h"
+#include "analysis/histogram.h"
 
 #include <gtest/gtest.h>
 
@@ -10,7 +10,7 @@
 #include <stdexcept>
 #include <vector>
 
-#include "analysis/histogram.h"
+#include "analysis/histogram_analysis.h"
 #include "analysis/plot.h"
 #include "data/image.h"
 #include "data/sound.h"
@@ -81,14 +81,16 @@ TEST(HistogramTest, CountsTheFractionOfValuesInEachBin) {
 TEST(HistogramTest, FractionsSumToOne) {
   const Sound<double> sound(
       {MakeData1D({0.3, -1.2, 4.0, 2.2, 2.3, 0.0, 1.1, -0.5, 3.9})}, 8000);
-  const std::vector<Plot> plots = HistogramAnalysis<double, 1>(5).Analyze(sound);
+  const std::vector<Plot> plots =
+      HistogramAnalysis<double, 1>(5).Analyze(sound);
   const std::span<const double> y = plots[0].series[0].y_values();
   EXPECT_NEAR(std::accumulate(y.begin(), y.end(), 0.0), 1.0, kTolerance);
 }
 
 TEST(HistogramTest, ConstantChannelFallsInTheFirstBin) {
   const Sound<double> sound({MakeData1D({0.7, 0.7, 0.7})}, 8000);
-  const std::vector<Plot> plots = HistogramAnalysis<double, 1>(3).Analyze(sound);
+  const std::vector<Plot> plots =
+      HistogramAnalysis<double, 1>(3).Analyze(sound);
   const std::span<const double> y = plots[0].series[0].y_values();
   EXPECT_DOUBLE_EQ(y[0], 1.0);
   EXPECT_DOUBLE_EQ(y[1], 0.0);

@@ -131,7 +131,7 @@ Image<T> PgmReader<T>::Read(const std::filesystem::path& path) const {
   const PgmHeader header = ReadHeader(read_file);
   // Creates a channel with height and width read from PGM header
   Data<T, 2> channel({static_cast<std::size_t>(header.height),
-                           static_cast<std::size_t>(header.width)});
+                      static_cast<std::size_t>(header.width)});
 
   if (header.format == "P2")
     // P2 is the ASCII encoding

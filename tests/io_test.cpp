@@ -37,9 +37,8 @@ void WriteText(const std::filesystem::path& path, const std::string& text) {
 
 TEST(PgmTest, EightBitRoundTrip) {
   // Gray levels k / 255 are written exactly and read back exactly
-  const Image<double> image(
-      {MakeData2D(2, 3, {0.0, 1.0 / 255, 0.5 - 0.5 / 255, 128.0 / 255,
-                         254.0 / 255, 1.0})});
+  const Image<double> image({MakeData2D(
+      2, 3, {0.0, 1.0 / 255, 0.5 - 0.5 / 255, 128.0 / 255, 254.0 / 255, 1.0})});
   const std::filesystem::path path = TempFile("round_trip_8bit.pgm");
   PgmWriter<double>(OutOfRangePolicy::kClamp, 255).Write(image, path);
 
@@ -92,10 +91,10 @@ TEST(PgmTest, ReadsAsciiFilesWithComments) {
   const std::filesystem::path path = TempFile("ascii.pgm");
   WriteText(path, "P2\n# a comment\n3 2\n4\n0 1 2\n3 4 0\n");
   const Image<double> read = PgmReader<double>().Read(path);
-  ASSERT_EQ(read.channel(0).shape()[0], 2u);  // rows
-  ASSERT_EQ(read.channel(0).shape()[1], 3u);  // columns
-  EXPECT_DOUBLE_EQ(read.channel(0)({0, 2}), 0.5);   // 2 / 4
-  EXPECT_DOUBLE_EQ(read.channel(0)({1, 1}), 1.0);   // 4 / 4
+  ASSERT_EQ(read.channel(0).shape()[0], 2u);       // rows
+  ASSERT_EQ(read.channel(0).shape()[1], 3u);       // columns
+  EXPECT_DOUBLE_EQ(read.channel(0)({0, 2}), 0.5);  // 2 / 4
+  EXPECT_DOUBLE_EQ(read.channel(0)({1, 1}), 1.0);  // 4 / 4
 }
 
 TEST(PgmTest, RejectsMissingAndInvalidFiles) {
@@ -123,9 +122,9 @@ std::vector<double> Sine(std::size_t n, double frequency, double amplitude) {
 }
 
 TEST(WavTest, StereoSixteenBitRoundTrip) {
-  const Sound<double> sound({MakeData1D(Sine(100, 0.01, 0.8)),
-                             MakeData1D(Sine(100, 0.05, -0.3))},
-                            16000);
+  const Sound<double> sound(
+      {MakeData1D(Sine(100, 0.01, 0.8)), MakeData1D(Sine(100, 0.05, -0.3))},
+      16000);
   const std::filesystem::path path = TempFile("stereo.wav");
   WavWriter<double>(OutOfRangePolicy::kClamp, 16).Write(sound, path);
 

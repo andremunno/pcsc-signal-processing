@@ -61,8 +61,8 @@ const std::vector<double> kSlow = Cosine(8, 1.0, 2.0);
 const std::vector<double> kFast = Cosine(8, 3.0, 1.0);
 
 Sound<double> ThreeComponentSound() {
-  return Sound<double>(
-      {test_helpers::MakeData1D(Sum(kConstant, kSlow, kFast))}, 8000);
+  return Sound<double>({test_helpers::MakeData1D(Sum(kConstant, kSlow, kFast))},
+                       8000);
 }
 
 TEST(FourierFilterTest, LowPassRemovesTheFastWave) {
@@ -85,9 +85,8 @@ TEST(FourierFilterTest, HighPassKeepsOnlyTheFastWave) {
 
 TEST(FourierFilterTest, ChannelsAreFilteredIndependently) {
   // Left: slow wave only (kept). Right: fast wave only (removed).
-  Sound<double> stereo({test_helpers::MakeData1D(kSlow),
-                        test_helpers::MakeData1D(kFast)},
-                       8000);
+  Sound<double> stereo(
+      {test_helpers::MakeData1D(kSlow), test_helpers::MakeData1D(kFast)}, 8000);
   const FourierFilter<double, 1> filter(
       std::make_unique<LowPassMask<double>>(0.2));
   filter.Apply(stereo);

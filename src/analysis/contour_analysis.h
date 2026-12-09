@@ -68,22 +68,22 @@ inline int CellCase(double top_left, double top_right, double bottom_right,
 // of MarchingSquares (one per .cpp that uses it) reads the same object
 inline constexpr std::array<std::array<std::pair<Edge, Edge>, 2>, 16>
     kCaseSegments = {{
-        {},                                                     // 0
-        {{{Edge::kLeft, Edge::kTop}}},                          // 1
-        {{{Edge::kTop, Edge::kRight}}},                         // 2
-        {{{Edge::kLeft, Edge::kRight}}},                        // 3
-        {{{Edge::kRight, Edge::kBottom}}},                      // 4
+        {},                                                            // 0
+        {{{Edge::kLeft, Edge::kTop}}},                                 // 1
+        {{{Edge::kTop, Edge::kRight}}},                                // 2
+        {{{Edge::kLeft, Edge::kRight}}},                               // 3
+        {{{Edge::kRight, Edge::kBottom}}},                             // 4
         {{{Edge::kLeft, Edge::kTop}, {Edge::kRight, Edge::kBottom}}},  // 5
-        {{{Edge::kTop, Edge::kBottom}}},                        // 6
-        {{{Edge::kLeft, Edge::kBottom}}},                       // 7
-        {{{Edge::kLeft, Edge::kBottom}}},                       // 8
-        {{{Edge::kTop, Edge::kBottom}}},                        // 9
+        {{{Edge::kTop, Edge::kBottom}}},                               // 6
+        {{{Edge::kLeft, Edge::kBottom}}},                              // 7
+        {{{Edge::kLeft, Edge::kBottom}}},                              // 8
+        {{{Edge::kTop, Edge::kBottom}}},                               // 9
         {{{Edge::kTop, Edge::kRight}, {Edge::kLeft, Edge::kBottom}}},  // 10
-        {{{Edge::kRight, Edge::kBottom}}},                      // 11
-        {{{Edge::kLeft, Edge::kRight}}},                        // 12
-        {{{Edge::kTop, Edge::kRight}}},                         // 13
-        {{{Edge::kLeft, Edge::kTop}}},                          // 14
-        {},                                                     // 15
+        {{{Edge::kRight, Edge::kBottom}}},                             // 11
+        {{{Edge::kLeft, Edge::kRight}}},                               // 12
+        {{{Edge::kTop, Edge::kRight}}},                                // 13
+        {{{Edge::kLeft, Edge::kTop}}},                                 // 14
+        {},                                                            // 15
     }};
 
 /// @brief Number of segments of each case (0, 1 or 2)
@@ -229,8 +229,8 @@ double OtsuLevel(std::span<const T> values, std::size_t num_bins = 256) {
     }
   }
   // Upper edge of the last dark bin
-  return histogram.lowest + static_cast<double>(best_split + 1) *
-                                histogram.width;
+  return histogram.lowest +
+         static_cast<double>(best_split + 1) * histogram.width;
 }
 
 }  // namespace internal

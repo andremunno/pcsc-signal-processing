@@ -46,7 +46,7 @@ TEST(DataTest, StrideIsTheProductOfTheFollowingSizes) {
   const Data<double, 3> data({2, 3, 4});
   EXPECT_EQ(data.Stride(0), 12u);  // 3 * 4
   EXPECT_EQ(data.Stride(1), 4u);
-  EXPECT_EQ(data.Stride(2), 1u);   // the last axis is contiguous
+  EXPECT_EQ(data.Stride(2), 1u);  // the last axis is contiguous
 }
 
 TEST(DataTest, MultiIndexIsTheInverseOfTheFlatPosition) {

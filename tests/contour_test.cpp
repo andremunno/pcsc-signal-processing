@@ -2,8 +2,6 @@
 /// @brief Tests of the contour computation: marching squares cases, segments,
 /// Otsu's level and the ContourAnalysis plots
 
-#include "analysis/contour_analysis.h"
-
 #include <gtest/gtest.h>
 
 #include <cmath>
@@ -15,6 +13,7 @@
 #include <string>
 #include <vector>
 
+#include "analysis/contour_analysis.h"
 #include "analysis/plot.h"
 #include "data/image.h"
 #include "test_helpers.h"
@@ -160,15 +159,15 @@ TEST(ContourAnalysisTest, GivesALinePlotOnACopyOfTheImage) {
 
 TEST(ContourAnalysisTest, NoSeriesWhenThereIsNoContour) {
   const Image<double> image({MakeData2D(2, 2, {0, 0, 0, 0})});
-  const std::vector<Plot> plots = ContourAnalysis<double>(0.5, false)
-                                      .Analyze(image);
+  const std::vector<Plot> plots =
+      ContourAnalysis<double>(0.5, false).Analyze(image);
   EXPECT_TRUE(plots[0].series.empty());
   EXPECT_TRUE(plots[0].background.has_value());
 }
 
 TEST(ContourAnalysisTest, AutomaticLevelUsesOtsu) {
-  const Data<double, 2> channel = MakeData2D(2, 3, {0.1, 0.1, 0.9,
-                                                    0.1, 0.9, 0.9});
+  const Data<double, 2> channel =
+      MakeData2D(2, 3, {0.1, 0.1, 0.9, 0.1, 0.9, 0.9});
   const std::vector<Plot> plots =
       ContourAnalysis<double>(0.0, true).Analyze(Image<double>({channel}));
   const double otsu = internal::OtsuLevel<double>(channel.values());

@@ -123,7 +123,6 @@ WavWriter<T>::WavWriter(OutOfRangePolicy policy, int bits_per_sample)
 template <std::floating_point T>
 void WavWriter<T>::Write(const Sound<T>& signal,
                          const std::filesystem::path& path) const {
-
   if (signal.num_channels() == 0) {
     throw std::invalid_argument("Cannot write a WAV with no channels");
   }

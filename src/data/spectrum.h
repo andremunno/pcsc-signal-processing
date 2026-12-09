@@ -106,10 +106,10 @@ class Spectrum {
   /// frequency
   /// @param gains One gain per bin. It must have the same shape as the spectrum
   /// (checked by assert)
-  void Scale(const Data<T, N> &gains) {
+  void Scale(const Data<T, N>& gains) {
     assert(gains.shape() == data_.shape());
     std::transform(data_.begin(), data_.end(), gains.begin(), data_.begin(),
-                   [](const std::complex<T> &c, const T g) { return c * g; });
+                   [](const std::complex<T>& c, const T g) { return c * g; });
   }
 
  private:
@@ -124,7 +124,7 @@ class Spectrum {
     return result;
   }
 
-  Data<std::complex<T>, N> data_; ///< FFT coefficients, in bin order.
+  Data<std::complex<T>, N> data_;  ///< FFT coefficients, in bin order.
 };
 
 }  // namespace signal_processing

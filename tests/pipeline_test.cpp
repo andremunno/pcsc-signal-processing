@@ -149,8 +149,8 @@ TEST(PipelineTest, OutputPlotsCanBeDrawnOnTheInputImage) {
   std::vector<Plot> shown;
   std::optional<Image<double>> written;
   std::vector<ImagePipeline::AnalysisStep> steps;
-  steps.push_back(
-      MeanStep(&means, AnalysisStage::kOutput, &shown, /*input_background=*/true));
+  steps.push_back(MeanStep(&means, AnalysisStage::kOutput, &shown,
+                           /*input_background=*/true));
 
   const ImagePipeline pipeline(std::make_unique<FakeReader>(),
                                std::make_unique<FakeWriter>(&written),
@@ -173,8 +173,7 @@ TEST(PipelineTest, WithoutFiltersTheInputIsWrittenUnchanged) {
   ASSERT_TRUE(written.has_value());
   const Image<double> expected = TestImage();
   for (std::size_t i = 0; i < 16; ++i) {
-    EXPECT_EQ(written->channel(0).values()[i],
-              expected.channel(0).values()[i]);
+    EXPECT_EQ(written->channel(0).values()[i], expected.channel(0).values()[i]);
   }
 }
 

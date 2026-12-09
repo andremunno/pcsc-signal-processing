@@ -46,8 +46,8 @@ TEST(RunTest, FiltersAnImageFromFileToFile) {
   // Checkerboard around 0.5: the low-pass leaves a uniform gray
   const std::filesystem::path input = TempFile("run_input.pgm");
   PgmWriter<double>().Write(
-      Image<double>({MakeData2D(2, 4, {0.7, 0.3, 0.7, 0.3,
-                                       0.3, 0.7, 0.3, 0.7})}),
+      Image<double>(
+          {MakeData2D(2, 4, {0.7, 0.3, 0.7, 0.3, 0.3, 0.7, 0.3, 0.7})}),
       input);
   const std::filesystem::path output = TempFile("run_dir") / "result.pgm";
   std::filesystem::remove_all(output.parent_path());
@@ -92,9 +92,9 @@ TEST(RunTest, FiltersAStereoSoundFromFileToFile) {
   }
   const std::filesystem::path input = TempFile("run_input.wav");
   WavWriter<double>(OutOfRangePolicy::kClamp, 24)
-      .Write(Sound<double>({MakeData1D(slow), MakeData1D(slow_and_fast)},
-                           22050),
-             input);
+      .Write(
+          Sound<double>({MakeData1D(slow), MakeData1D(slow_and_fast)}, 22050),
+          input);
   const std::filesystem::path output = TempFile("run_output.wav");
 
   signal_processing::Run(LowPassConfig(input, output));
@@ -111,11 +111,13 @@ TEST(RunTest, FiltersAStereoSoundFromFileToFile) {
 }
 
 TEST(RunTest, RejectsDifferentInputAndOutputTypes) {
-  EXPECT_THROW(signal_processing::Run(LowPassConfig("a.pgm", "b.wav")), std::invalid_argument);
+  EXPECT_THROW(signal_processing::Run(LowPassConfig("a.pgm", "b.wav")),
+               std::invalid_argument);
 }
 
 TEST(RunTest, RejectsAnUnsupportedFileType) {
-  EXPECT_THROW(signal_processing::Run(LowPassConfig("a.png", "b.png")), std::invalid_argument);
+  EXPECT_THROW(signal_processing::Run(LowPassConfig("a.png", "b.png")),
+               std::invalid_argument);
 }
 
 TEST(RunTest, ConfigurationErrorsComeBeforeReadingTheInput) {

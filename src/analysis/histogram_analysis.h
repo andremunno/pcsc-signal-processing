@@ -21,9 +21,10 @@ namespace signal_processing {
 /// fraction of values that falls into each bin
 ///
 /// The bins span the smallest to the largest value of the channel, so values in
-/// any range work. The counting is done by ComputeHistogram (histogram.h). Gives the discrete probability density of the pixel
-/// intensities (or audio samples). The shape of the channel is not used, so the
-/// same class works for images and sounds.
+/// any range work. The counting is done by ComputeHistogram (histogram.h).
+/// Gives the discrete probability density of the pixel intensities (or audio
+/// samples). The shape of the channel is not used, so the same class works for
+/// images and sounds.
 ///
 /// @tparam T Sample type of the analysed values (float or double).
 /// @tparam N Number of dimensions of each channel (2 for images, 1 for sound).
@@ -76,7 +77,6 @@ class HistogramAnalysis : public Analysis<T, N> {
                 .style = PlotStyle::kBoxes,
                 .series = std::move(series)};
   }
-
 
  private:
   std::size_t num_bins_;  ///< Number of bins, always at least 1
