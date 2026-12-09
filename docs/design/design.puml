@@ -1,6 +1,6 @@
 @startuml
 ' ============================================================
-'  signal_processing — class design (v11: aligned with the code of 8 Dec 2026, afternoon)
+'  signal_processing — class design (v12: aligned with the code of 9 Dec 2026)
 '  Convention: std:: omitted in types (size_t = std::size_t,
 '  complex<T> = std::complex<T>, path = std::filesystem::path, ...)
 ' ============================================================
@@ -14,7 +14,7 @@ skinparam ranksep 60
 hide empty members
 hide circle
 
-title namespace signal_processing — C++ class design v11
+title namespace signal_processing — C++ class design v12
 
 legend top right
   Types: std:: omitted (size_t, vector, array, span, string, complex, path)
@@ -33,8 +33,7 @@ package "Data family" #F2F7FF {
   }
 
   class "SignalType~<S>" as SignalType <<concept>> {
-    s.num_channels() convertible to size_t
-    s.channel(i) valid
+    derived_from<S, Signal<S::SampleType, S::kDimension>>
   }
 
   class "Data<Scalar T, N>" as Data {
@@ -189,23 +188,27 @@ package "Processing" #FFF8F0 {
     {abstract} + Gain(frequency : T) const : T
   }
 
-  class "LowPassMask<T>" as LowPassMask <<final>> {
+  abstract class "CutoffMask<T>" as CutoffMask {
     - cutoff_ : T
     --
+    # CutoffMask(cutoff : T)
+    + cutoff() const : T
+  }
+
+  class "LowPassMask<T>" as LowPassMask <<final>> {
     + LowPassMask(cutoff : T)
     + Gain(frequency : T) const : T
   }
 
   class "HighPassMask<T>" as HighPassMask <<final>> {
-    - cutoff_ : T
-    --
     + HighPassMask(cutoff : T)
     + Gain(frequency : T) const : T
   }
 
   Filter <|-- FourierFilter
-  Mask <|-- LowPassMask
-  Mask <|-- HighPassMask
+  Mask <|-- CutoffMask
+  CutoffMask <|-- LowPassMask
+  CutoffMask <|-- HighPassMask
   FourierFilter *-- Mask : strategy
 }
 
@@ -234,6 +237,18 @@ package "Analysis & visualisation" #FBF2FF {
     + ContourAnalysis(level : double, level_auto : bool, labels : PlotLabels)
     # ComputeChannel(channel : const Data<T, 2>&) const : Plot
     - {static} FormatLevel(level : double) : string
+  }
+
+  struct Histogram {
+    + lowest : double
+    + width : double
+    + counts : vector<size_t>
+    --
+    + BinCenter(k : size_t) const : double
+  }
+
+  class "histogram" as histogram_functions <<functions>> {
+    + ComputeHistogram<T>(values : span<const T>, num_bins : size_t) : Histogram
   }
 
   struct Plot {
@@ -282,6 +297,9 @@ package "Analysis & visualisation" #FBF2FF {
     level_auto: level chosen with Otsu's method.
     (helpers in namespace internal, tested separately)
   end note
+  histogram_functions ..> Histogram : creates
+  HistogramAnalysis ..> histogram_functions : uses
+  ContourAnalysis ..> histogram_functions : uses (Otsu)
   Plot *-- PlotLabels
   Plot *-- Series
   Plot ..> PlotStyle
