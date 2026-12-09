@@ -87,7 +87,7 @@ class Data {
 
   /// @brief Return a view over one line along the last axis.
   ///
-  /// For an image (so with N = 2), Line({r}) is ust row r
+  /// For an image (so with N = 2), Line({r}) is just row r
   /// @param index entries of the coordinates of the first N-1 dimensions. Each
   /// must be smaller in size than the number of entries in its dimensions.
   /// Checked by assert.
@@ -99,7 +99,7 @@ class Data {
 
   /// @brief Return a read only view over one line along the last axis.
   ///
-  /// For an image (so with N = 2), Line({r}) is ust row r
+  /// For an image (so with N = 2), Line({r}) is just row r
   /// @param index entries of the coordinates of the first N-1 dimensions. Each
   /// must be smaller in size than the number of entries in its dimensions.
   /// Checked by assert.
@@ -190,8 +190,8 @@ class Data {
 
   /// @brief Converts a multi dimensional index to a position in the flattened
   /// vector (row major order)
-  /// @param index One entry per dimension. Each must smaller than the number of
-  /// entries in that dimension. (checked by assert0
+  /// @param index One entry per dimension. Each must be smaller than the number
+  /// of entries in that dimension (checked by assert)
   /// @return Position of the entry in data_ (the flattened vector)
   std::size_t FlatIndex(const std::array<std::size_t, N> index) const {
     for (std::size_t i = 0; i < N; i++) assert(index[i] < shape_[i]);

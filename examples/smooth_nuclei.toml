@@ -1,7 +1,7 @@
 # Outlines the nuclei of a fluorescence image.
 # The low-pass first removes the grainy texture inside each nucleus, then the
 # contour analysis draws the border of every nucleus at the level chosen by
-# Otsu's method, on top of the filtered image.
+# Otsu's method, on top of the original image.
 
 input = "examples/data/nuclei_b.pgm"
 output = "out/smooth_nuclei/nuclei_smooth.pgm"
