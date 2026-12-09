@@ -5,22 +5,23 @@
 #define PCSC_PROJECT_DATA_SIGNAL_TYPE_H_
 
 #include <concepts>
-#include <cstddef>
+
+#include "data/signal.h"
 
 namespace signal_processing {
-/// @brief Satisfied by any type that exposes its channels like Signal does.
+/// @brief Satisfied by the types derived from Signal (Image and Sound)
 ///
-/// Requires a const num_channels() returning a count, and a const channel(i)
-/// giving access to channel i. Image and Sound satisfy it. Used to constrain
-/// templates such as Pipeline, so that passing a non signal type fails at
-/// compile time with a clear message.
+/// S must declare its sample type (S::SampleType) and its number of
+/// dimensions (S::kDimension), as Signal does, and derive publicly from the
+/// matching Signal<S::SampleType, S::kDimension>. Any future signal derived
+/// from Signal satisfies it without changing this file. Used to constrain
+/// templates such as Pipeline, Reader and Writer, so that passing another type
+/// fails at compile time with a clear message (and not deep inside them).
 ///
 /// @tparam S Type to check
 template <typename S>
-concept SignalType = requires(const S& signal, std::size_t i) {
-  { signal.num_channels() } -> std::convertible_to<std::size_t>;
-  signal.channel(i);
-};
+concept SignalType =
+    std::derived_from<S, Signal<typename S::SampleType, S::kDimension>>;
 
 }  // namespace signal_processing
 
