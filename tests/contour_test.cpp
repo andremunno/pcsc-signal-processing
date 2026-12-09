@@ -47,6 +47,32 @@ TEST(MarchingSquaresTest, NoContourWhenEverythingIsBelow) {
   EXPECT_TRUE(segments.x_values().empty());
 }
 
+TEST(MarchingSquaresTest, EveryCaseGivesItsNumberOfSegments) {
+  // All 16 cells of corners 0 or 1, level 0.5: no segment for cases 0 and 15,
+  // two for the saddles 5 and 10, one for the others
+  for (int cell_case = 0; cell_case < 16; ++cell_case) {
+    const double top_left = cell_case & 1;
+    const double top_right = (cell_case >> 1) & 1;
+    const double bottom_right = (cell_case >> 2) & 1;
+    const double bottom_left = (cell_case >> 3) & 1;
+    ASSERT_EQ(
+        internal::CellCase(top_left, top_right, bottom_right, bottom_left, 0.5),
+        cell_case);
+    std::size_t expected_segments = 1;
+    if (cell_case == 0 || cell_case == 15) {
+      expected_segments = 0;
+    } else if (cell_case == 5 || cell_case == 10) {
+      expected_segments = 2;
+    }
+    const Series segments = internal::MarchingSquares(
+        MakeData2D(2, 2, {top_left, top_right, bottom_left, bottom_right}),
+        0.5);
+    // Each segment is two points followed by a NaN separator
+    EXPECT_EQ(segments.x_values().size(), 3 * expected_segments)
+        << "case " << cell_case;
+  }
+}
+
 TEST(MarchingSquaresTest, VerticalEdgeGivesOneInterpolatedSegment) {
   // 0 1      Left column below, right column above: case 6, one segment
   // 0 1      from the middle of the top side to the middle of the bottom side

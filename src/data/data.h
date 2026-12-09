@@ -67,10 +67,10 @@ class Data {
   /// @brief Return the distance, in the flattened vector, between two
   /// neighboring entries in the N dimensional array, along a certain dimension
   ///
-  /// Moving by one step along @p direction, moves by Stride(axis) positions in
+  /// Moving by one step along @p axis moves by Stride(axis) positions in
   /// the flattened vector. The last axis always has stride 1.
   /// @param axis Axis number which is smaller than N. Checked by assert.
-  /// @return Product of the sizes of all axis after @p axis.
+  /// @return Product of the sizes of all axes after @p axis.
   std::size_t Stride(std::size_t axis) const {
     assert(axis < N);
     return std::accumulate(shape_.begin() + axis + 1, shape_.end(),
@@ -119,7 +119,7 @@ class Data {
   std::array<std::size_t, N> MultiIndex(std::size_t flat) const {
     std::array<std::size_t, N> index{};
     assert(flat < size());
-    for (std::size_t axis = 0; axis < N; axis++) {
+    for (std::size_t axis = 0; axis < N; ++axis) {
       index[axis] = (flat / Stride(axis)) % shape_[axis];
     }
     return index;
@@ -194,9 +194,9 @@ class Data {
   /// of entries in that dimension (checked by assert)
   /// @return Position of the entry in data_ (the flattened vector)
   std::size_t FlatIndex(const std::array<std::size_t, N> index) const {
-    for (std::size_t i = 0; i < N; i++) assert(index[i] < shape_[i]);
+    for (std::size_t i = 0; i < N; ++i) assert(index[i] < shape_[i]);
     std::size_t position = 0;
-    for (std::size_t j = 0; j < N; j++) {
+    for (std::size_t j = 0; j < N; ++j) {
       position = position * shape_[j] + index[j];
     }
     return position;

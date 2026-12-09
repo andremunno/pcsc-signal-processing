@@ -29,7 +29,7 @@ namespace signal_processing {
 /// @tparam T Sample type of the analysed values (float or double).
 /// @tparam N Number of dimensions of each channel (2 for images, 1 for sound).
 template <std::floating_point T, std::size_t N>
-class HistogramAnalysis : public Analysis<T, N> {
+class HistogramAnalysis final : public Analysis<T, N> {
  public:
   /// @brief Creates a histogram analysis.
   /// @param num_bins Number of equal width bins (from the configuration file)

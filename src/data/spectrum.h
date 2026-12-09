@@ -41,9 +41,9 @@ class Spectrum {
     return ApplyElementWise(abs_lambda);
   }
 
-  /// @brief Compute the phase of arg(z) of every coefficient.
+  /// @brief Compute the phase arg(z) of every coefficient.
   ///
-  /// The phase is the shift of each frequency;s wave; it carries the position
+  /// The phase is the shift of each frequency's wave; it carries the position
   /// information of the signal.
   /// @return Real Data of the same shape, values in radians in (-pi, pi].
   Data<T, N> Phase() const {
@@ -102,7 +102,7 @@ class Spectrum {
 
   /// @brief Multiplies every coefficient by a real gain.
   ///
-  /// Used by Fourier filters to keep (gain 1), remove (gain 0), or damping each
+  /// Used by Fourier filters to keep (gain 1), remove (gain 0), or damp each
   /// frequency
   /// @param gains One gain per bin. It must have the same shape as the spectrum
   /// (checked by assert)

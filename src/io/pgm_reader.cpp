@@ -75,7 +75,7 @@ void ReadAsciiPixels(std::istream& read_file, const PgmHeader& header,
   for (T& pixel : pixels) {
     int value = 0;
     read_file >> value;
-    if (read_file.fail()) throw std::runtime_error("Invalid PGM entrance");
+    if (read_file.fail()) throw std::runtime_error("Invalid PGM pixel value");
     if (value < 0 || value > header.max_value)
       throw std::runtime_error("PGM pixel value out of range");
     pixel = static_cast<T>(value) / header.max_value;

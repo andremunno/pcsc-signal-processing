@@ -97,7 +97,7 @@ examples are several times faster than in Debug mode.
 ctest --test-dir build --output-on-failure
 ```
 
-This runs the 112 tests: the unit tests, two runs of the program with wrong
+This runs the 114 tests: the unit tests, two runs of the program with wrong
 arguments, and the four examples of section 3 (these need gnuplot and are
 not registered without it).
 
@@ -133,8 +133,8 @@ a message on `stderr` and exits with code 1.
    `Image` (2D), `.wav` a `Sound` (1D). It is the only run-time choice of a
    type; from here on everything is a template instantiated for that type.
 4. The factory builds every part (reader, writer, filters, analyses and their
-   outputs) **before reading the input**, so that a wrong configuration is
-   reported at once.
+   outputs) **before reading the samples** (only the PGM header is read, when
+   `max_value` is `auto`), so that a wrong configuration is reported at once.
 5. `Pipeline::Process` reads the input, runs the `input` analyses, applies the
    filters in the order of the file, runs the `output` analyses and writes the
    result. Each channel (for instance each side of a stereo sound) is
@@ -237,12 +237,15 @@ members and relations (we checked it against the code).
 - **Templates on the sample type and the dimension**: the same code handles
   sounds and images (the FFT works along every axis of a `Data<T, N>`).
   Concepts (`Scalar`, `SignalType`) reject wrong types at compile time.
-- **Fail fast**: every part is built from the configuration before the input
-  is read.
+- **Fail fast**: every part is built from the configuration before the
+  samples are read.
 - **Ownership and memory**: the pipeline owns its parts through
   `std::unique_ptr`. The signal exists once: the filters change it in place,
   the analyses read it through references and spans, and a copy of the input
   is kept only when an analysis asks for it as background.
+- **Conventions**: [Google C++ Style Guide](https://google.github.io/styleguide/cppguide.html),
+  formatted with `clang-format` (`.clang-format` at the root). Two deviations:
+  `.cpp` files instead of `.cc`, and exceptions for invalid input and files.
 
 ## 5. Features and tests
 
@@ -272,11 +275,11 @@ The tests use GoogleTest; `ctest` runs them all (see section 2).
 | `signal_test` | checks of the constructors (no channel, different shapes, sample rate) | 5 |
 | `fft_test` | impulse, constant and cosine spectra; agreement with the definition of the DFT (powers of 2, mixed and prime sizes, 2D); round trips up to 3D | 9 |
 | `spectrum_test` | bin frequencies (even and odd lengths), radial frequency, magnitude, phase, scaling, Hermitian symmetry | 8 |
-| `mask_test` | gains below, at and above the cutoff; invalid cutoffs | 5 |
+| `mask_test` | gains below, at and above the cutoff; invalid cutoffs (including NaN and infinity) | 5 |
 | `fourier_filter_test` | signals with known spectra: low-pass, high-pass, stereo, a checkerboard image | 5 |
 | `histogram_test` | bins, counts and fractions; edge cases | 9 |
-| `contour_test` | the 16 cases, interpolation, both saddle cases, a closed contour, Otsu's level, the plots | 13 |
-| `io_test` | PGM (8 and 16 bit, P2) and WAV (stereo, 24 bit) round trips, policies, invalid files | 11 |
+| `contour_test` | the 16 cases, interpolation, both saddle cases, a closed contour, Otsu's level, the plots | 14 |
+| `io_test` | PGM (8 and 16 bit, P2) and WAV (stereo, 24 and 32 bit) round trips, policies, invalid files | 12 |
 | `config_test` | a complete file, the defaults, 11 invalid files | 16 |
 | `factory_test` | the options reach the parts that are built | 6 |
 | `pipeline_test` | `Pipeline::Process` with fake reader, writer, analyses and output | 3 |
@@ -301,9 +304,10 @@ masks, the FFT and the contours: each one made several tests fail.
   filter cannot act on one direction only.
 - **Automatic contour level (Otsu) on a 256-bin histogram.** The level can only
   fall on a bin edge, and the class means use the bin centers, so its
-  resolution is 1/256 of the range of the values. This is exact for 8-bit
-  inputs (at most 256 gray levels), coarser for 16-bit ones; the number of bins
-  is not configurable.
+  resolution is 1/256 of the range of the values. The bins span the range of
+  the image, not its gray levels, so the result is an approximation even for
+  8-bit inputs (it can differ from exact Otsu when two splits are close); the
+  number of bins is not configurable.
 - **Contours**: one level per analysis, and the segments are not joined into
   closed curves.
 - **Configuration**: unknown keys are ignored (a misspelled optional key falls

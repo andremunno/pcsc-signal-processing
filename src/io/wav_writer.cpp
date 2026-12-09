@@ -91,9 +91,11 @@ std::vector<unsigned char> EncodeSamples(const Sound<T>& sound,
       // Scale by the policy and clip what is still outside [-1, 1]
       const T normalized =
           std::clamp(sound.channel(c)({k}) * scale, T{-1}, T{1});
-      // Quantize to a signed integer in [-max_int, max_int]
-      const auto quantized =
-          static_cast<std::int32_t>(std::lround(normalized * max_int));
+      // Quantize to a signed integer in [-max_int, max_int]. The product is
+      // computed in double: a float cannot hold 2^31 - 1 (24-bit mantissa) and
+      // would round it to 2^31, which overflows int32 for a 32-bit sample.
+      const auto quantized = static_cast<std::int32_t>(std::lround(
+          static_cast<double>(normalized) * static_cast<double>(max_int)));
       // Interleaved layout: sample c of frame k starts at byte
       // (k * num_channels + c) * bytes_per_sample
       const std::size_t first_byte_position =

@@ -150,6 +150,19 @@ TEST(WavTest, MoreBitsGiveASmallerError) {
   }
 }
 
+TEST(WavTest, FullScaleFloatKeepsItsSignIn32Bits) {
+  // In float, 1.0 * (2^31 - 1) rounds to 2^31, which does not fit in 32 bits
+  Data<float, 1> samples({2});
+  samples({0}) = 1.0F;
+  samples({1}) = -1.0F;
+  const Sound<float> sound({samples}, 8000);
+  const std::filesystem::path path = TempFile("full_scale32.wav");
+  WavWriter<float>(OutOfRangePolicy::kClamp, 32).Write(sound, path);
+  const Sound<float> read = WavReader<float>().Read(path);
+  EXPECT_NEAR(read.channel(0)({0}), 1.0F, 1e-6);
+  EXPECT_NEAR(read.channel(0)({1}), -1.0F, 1e-6);
+}
+
 TEST(WavTest, RescalePolicyDividesByThePeak) {
   // Peak 4: 0, 2, -4 become 0, 0.5, -1
   const Sound<double> sound({MakeData1D({0.0, 2.0, -4.0})}, 8000);

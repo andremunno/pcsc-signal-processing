@@ -221,7 +221,7 @@ package "Analysis & visualisation" #FBF2FF {
     {abstract} # ComputeChannel(channel : const Data<T, N>&) const : Plot
   }
 
-  class "HistogramAnalysis<T, N>" as HistogramAnalysis {
+  class "HistogramAnalysis<T, N>" as HistogramAnalysis <<final>> {
     - num_bins_ : size_t
     - labels_ : PlotLabels
     --

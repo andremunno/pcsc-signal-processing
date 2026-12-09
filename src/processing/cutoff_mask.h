@@ -3,6 +3,7 @@
 
 #ifndef PCSC_PROJECT_PROCESSING_CUTOFF_MASK_H_
 #define PCSC_PROJECT_PROCESSING_CUTOFF_MASK_H_
+#include <cmath>
 #include <concepts>
 #include <stdexcept>
 #include <string>
@@ -30,10 +31,11 @@ class CutoffMask : public Mask<T> {
   /// @brief Stores the cutoff (only called by the derived masks)
   /// @param cutoff Cutoff frequency @f$ f_c @f$, in cycles per sample (the
   /// highest useful value is 0.5 per axis)
-  /// @throws std::invalid_argument If @p cutoff is not positive
+  /// @throws std::invalid_argument If @p cutoff is not a positive finite number
   explicit CutoffMask(T cutoff) : cutoff_(cutoff) {
-    if (cutoff <= 0) {
-      throw std::invalid_argument("cutoff must be greater than 0, got " +
+    // !(cutoff > 0) is also true for NaN, for which every comparison is false
+    if (!(cutoff > 0) || !std::isfinite(cutoff)) {
+      throw std::invalid_argument("cutoff must be a finite number > 0, got " +
                                   std::to_string(cutoff));
     }
   }

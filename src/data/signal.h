@@ -3,6 +3,7 @@
 
 #ifndef PCSC_PROJECT_DATA_SIGNAL_H_
 #define PCSC_PROJECT_DATA_SIGNAL_H_
+#include <algorithm>
 #include <cassert>
 #include <concepts>
 #include <cstddef>
@@ -43,10 +44,10 @@ class Signal {
     if (channels_.empty()) {
       throw std::invalid_argument("Signal needs at least one channel");
     }
-    for (const Data<T, N>& current : channels_) {
-      if (current.shape() != channels_[0].shape()) {
-        throw std::invalid_argument("Channels don't have the same shape");
-      }
+    if (!std::ranges::all_of(channels_, [this](const Data<T, N>& current) {
+          return current.shape() == channels_[0].shape();
+        })) {
+      throw std::invalid_argument("Channels don't have the same shape");
     }
   }
 

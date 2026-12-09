@@ -3,6 +3,7 @@
 
 #include <gtest/gtest.h>
 
+#include <limits>
 #include <stdexcept>
 
 #include "processing/high_pass_mask.h"
@@ -42,11 +43,15 @@ TEST(MaskTest, BothMasksKeepTheirCutoff) {
   EXPECT_DOUBLE_EQ(HighPassMask<double>(0.05).cutoff(), 0.05);
 }
 
-TEST(MaskTest, RejectsANonPositiveCutoff) {
-  EXPECT_THROW(LowPassMask<double>(0.0), std::invalid_argument);
-  EXPECT_THROW(LowPassMask<double>(-0.1), std::invalid_argument);
-  EXPECT_THROW(HighPassMask<double>(0.0), std::invalid_argument);
-  EXPECT_THROW(HighPassMask<double>(-0.1), std::invalid_argument);
+TEST(MaskTest, RejectsANonPositiveOrNonFiniteCutoff) {
+  constexpr double kNan = std::numeric_limits<double>::quiet_NaN();
+  constexpr double kInfinity = std::numeric_limits<double>::infinity();
+  for (const double cutoff : {0.0, -0.1, kNan, kInfinity}) {
+    EXPECT_THROW(LowPassMask<double>{cutoff}, std::invalid_argument)
+        << "cutoff = " << cutoff;
+    EXPECT_THROW(HighPassMask<double>{cutoff}, std::invalid_argument)
+        << "cutoff = " << cutoff;
+  }
 }
 
 }  // namespace
