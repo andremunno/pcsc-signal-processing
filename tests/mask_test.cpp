@@ -36,6 +36,12 @@ TEST(MaskTest, LowPassAndHighPassAreComplementaryAwayFromTheCutoff) {
   }
 }
 
+TEST(MaskTest, BothMasksKeepTheirCutoff) {
+  // The cutoff is stored once, in CutoffMask, for both masks
+  EXPECT_DOUBLE_EQ(LowPassMask<double>(0.2).cutoff(), 0.2);
+  EXPECT_DOUBLE_EQ(HighPassMask<double>(0.05).cutoff(), 0.05);
+}
+
 TEST(MaskTest, RejectsANonPositiveCutoff) {
   EXPECT_THROW(LowPassMask<double>(0.0), std::invalid_argument);
   EXPECT_THROW(LowPassMask<double>(-0.1), std::invalid_argument);
