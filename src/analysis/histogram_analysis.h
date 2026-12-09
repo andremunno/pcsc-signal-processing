@@ -8,12 +8,12 @@
 #include <algorithm>
 #include <concepts>
 #include <cstddef>
-#include <span>
 #include <stdexcept>
 #include <utility>
 #include <vector>
 
 #include "analysis/analysis.h"
+#include "analysis/histogram.h"
 #include "analysis/plot.h"
 
 namespace signal_processing {
@@ -21,7 +21,7 @@ namespace signal_processing {
 /// fraction of values that falls into each bin
 ///
 /// The bins span the smallest to the largest value of the channel, so values in
-/// any range work. Gives the discrete probability density of the pixel
+/// any range work. The counting is done by ComputeHistogram (histogram.h). Gives the discrete probability density of the pixel
 /// intensities (or audio samples). The shape of the channel is not used, so the
 /// same class works for images and sounds.
 ///
@@ -56,35 +56,16 @@ class HistogramAnalysis : public Analysis<T, N> {
   /// labels
   /// @throws std::invalid_argument If @p channel has no values
   Plot ComputeChannel(const Data<T, N>& channel) const override {
-    const std::span<const T> values = channel.values();
-    if (values.empty()) {
-      throw std::invalid_argument(
-          "HistogramAnalysis: cannot compute a histogram of no values");
-    }
-    const auto [min_it, max_it] =
-        std::minmax_element(values.begin(), values.end());
-    const double lowest = *min_it;
-    const double highest = *max_it;
-    const double width = (highest - lowest) / num_bins_;
+    const Histogram histogram = ComputeHistogram(channel.values(), num_bins_);
 
-    std::vector<std::size_t> counts(num_bins_, 0);
-    for (const T value : values) {
-      std::size_t bin = 0;
-      if (width > 0.0) {
-        bin = std::min(static_cast<std::size_t>((value - lowest) / width),
-                       num_bins_ - 1);
-      }
-      ++counts[bin];
-    }
-
+    // x: center of each bin. y: fraction of the values in the bin.
     std::vector<double> x(num_bins_);
     for (std::size_t k = 0; k < num_bins_; ++k) {
-      x[k] = lowest + (static_cast<double>(k) + 0.5) * width;
+      x[k] = histogram.BinCenter(k);
     }
-
-    const auto total = static_cast<double>(values.size());
+    const auto total = static_cast<double>(channel.size());
     std::vector<double> y(num_bins_);
-    std::transform(counts.begin(), counts.end(), y.begin(),
+    std::transform(histogram.counts.begin(), histogram.counts.end(), y.begin(),
                    [total](std::size_t count) {
                      return static_cast<double>(count) / total;
                    });
@@ -95,6 +76,7 @@ class HistogramAnalysis : public Analysis<T, N> {
                 .style = PlotStyle::kBoxes,
                 .series = std::move(series)};
   }
+
 
  private:
   std::size_t num_bins_;  ///< Number of bins, always at least 1

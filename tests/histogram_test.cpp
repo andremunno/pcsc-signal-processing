@@ -1,5 +1,5 @@
 /// @file
-/// @brief Tests of HistogramAnalysis
+/// @brief Tests of ComputeHistogram and HistogramAnalysis
 
 #include "analysis/histogram_analysis.h"
 
@@ -10,6 +10,7 @@
 #include <stdexcept>
 #include <vector>
 
+#include "analysis/histogram.h"
 #include "analysis/plot.h"
 #include "data/image.h"
 #include "data/sound.h"
@@ -21,6 +22,42 @@ namespace {
 using test_helpers::MakeData1D;
 
 constexpr double kTolerance = 1e-12;
+
+// ---- ComputeHistogram -----------------------------------------------------
+
+TEST(ComputeHistogramTest, CountsTheValuesInEqualBins) {
+  // Range [0, 3], 4 bins of width 0.75
+  const std::vector<double> values = {0, 0, 1, 1, 2, 3};
+  const Histogram histogram = ComputeHistogram<double>(values, 4);
+  EXPECT_DOUBLE_EQ(histogram.lowest, 0.0);
+  EXPECT_DOUBLE_EQ(histogram.width, 0.75);
+  EXPECT_EQ(histogram.counts, (std::vector<std::size_t>{2, 2, 1, 1}));
+  EXPECT_DOUBLE_EQ(histogram.BinCenter(0), 0.375);
+  EXPECT_DOUBLE_EQ(histogram.BinCenter(3), 2.625);
+}
+
+TEST(ComputeHistogramTest, LargestValueIsInTheLastBin) {
+  const std::vector<double> values = {-1.0, 1.0};
+  const Histogram histogram = ComputeHistogram<double>(values, 2);
+  EXPECT_EQ(histogram.counts, (std::vector<std::size_t>{1, 1}));
+}
+
+TEST(ComputeHistogramTest, EqualValuesGiveZeroWidth) {
+  const std::vector<double> values(5, 0.3);
+  const Histogram histogram = ComputeHistogram<double>(values, 3);
+  EXPECT_DOUBLE_EQ(histogram.width, 0.0);
+  EXPECT_EQ(histogram.counts, (std::vector<std::size_t>{5, 0, 0}));
+  EXPECT_DOUBLE_EQ(histogram.BinCenter(2), 0.3);
+}
+
+TEST(ComputeHistogramTest, RejectsNoValuesAndNoBins) {
+  EXPECT_THROW(ComputeHistogram<double>(std::vector<double>{}, 4),
+               std::invalid_argument);
+  EXPECT_THROW(ComputeHistogram<double>(std::vector<double>{1.0}, 0),
+               std::invalid_argument);
+}
+
+// ---- HistogramAnalysis ----------------------------------------------------
 
 TEST(HistogramTest, CountsTheFractionOfValuesInEachBin) {
   // Range [0, 3] split into 4 bins of width 0.75:

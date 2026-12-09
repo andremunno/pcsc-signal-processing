@@ -13,12 +13,12 @@
 #include <limits>
 #include <span>
 #include <sstream>
-#include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
 
 #include "analysis/analysis.h"
+#include "analysis/histogram.h"
 #include "analysis/plot.h"
 #include "analysis/plot_labels.h"
 #include "analysis/series.h"
@@ -64,6 +64,8 @@ inline int CellCase(double top_left, double top_right, double bottom_right,
 /// the level) have two segments; the table gives the version where the two
 /// corners above the level are separated. Cases 0 and 15 have no segment.
 /// Built at compile time and shared by every call (static storage, no copy).
+// inline constexpr: one table for the whole program, so that every instance
+// of MarchingSquares (one per .cpp that uses it) reads the same object
 inline constexpr std::array<std::array<std::pair<Edge, Edge>, 2>, 16>
     kCaseSegments = {{
         {},                                                     // 0
@@ -179,41 +181,28 @@ Series MarchingSquares(const Data<T, 2>& channel, double level) {
 /// @brief Chooses the level that best separates dark and bright pixels
 /// (Otsu's method)
 ///
-/// The values are put in a histogram. For every possible split of the bins
-/// into a dark and a bright class, the between-class variance
-/// w0 * w1 * (mean0 - mean1)^2 is computed; the split with the largest one
-/// is kept.
+/// The values are put in a histogram (ComputeHistogram, histogram.h). For
+/// every possible split of the bins into a dark and a bright class, the
+/// between-class variance w0 * w1 * (mean0 - mean1)^2 is computed; the split
+/// with the largest one is kept.
 /// @param values Pixel values
 /// @param num_bins Number of bins of the histogram
 /// @return The level at the split (between the two classes)
 /// @throws std::invalid_argument If @p values is empty
 template <std::floating_point T>
 double OtsuLevel(std::span<const T> values, std::size_t num_bins = 256) {
-  if (values.empty()) {
-    throw std::invalid_argument("OtsuLevel: no values");
-  }
-  const auto [min_it, max_it] = std::minmax_element(values.begin(),
-                                                    values.end());
-  const double lowest = *min_it;
-  const double highest = *max_it;
-  if (highest == lowest) {
-    return lowest;  // a single value: nothing to separate
-  }
-  const double width = (highest - lowest) / num_bins;
-
-  std::vector<double> counts(num_bins, 0.0);
-  for (const T value : values) {
-    const auto bin = std::min(
-        static_cast<std::size_t>((value - lowest) / width), num_bins - 1);
-    counts[bin] += 1.0;
+  const Histogram histogram = ComputeHistogram(values, num_bins);
+  if (histogram.width == 0.0) {
+    return histogram.lowest;  // a single value: nothing to separate
   }
 
   // Total number of values and sum of the bin centers weighted by the counts
   double total = 0.0;
   double weighted_total = 0.0;
   for (std::size_t k = 0; k < num_bins; ++k) {
-    total += counts[k];
-    weighted_total += counts[k] * (lowest + (k + 0.5) * width);
+    const auto count = static_cast<double>(histogram.counts[k]);
+    total += count;
+    weighted_total += count * histogram.BinCenter(k);
   }
 
   // Bins 0..k form the dark class, the others the bright class
@@ -222,8 +211,9 @@ double OtsuLevel(std::span<const T> values, std::size_t num_bins = 256) {
   double best_variance = -1.0;
   std::size_t best_split = 0;
   for (std::size_t k = 0; k + 1 < num_bins; ++k) {
-    dark_count += counts[k];
-    dark_weighted += counts[k] * (lowest + (k + 0.5) * width);
+    const auto count = static_cast<double>(histogram.counts[k]);
+    dark_count += count;
+    dark_weighted += count * histogram.BinCenter(k);
     const double bright_count = total - dark_count;
     if (dark_count == 0.0 || bright_count == 0.0) {
       continue;
@@ -238,7 +228,9 @@ double OtsuLevel(std::span<const T> values, std::size_t num_bins = 256) {
       best_split = k;
     }
   }
-  return lowest + (best_split + 1) * width;  // upper edge of the last dark bin
+  // Upper edge of the last dark bin
+  return histogram.lowest + static_cast<double>(best_split + 1) *
+                                histogram.width;
 }
 
 }  // namespace internal
