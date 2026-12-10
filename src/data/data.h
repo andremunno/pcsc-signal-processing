@@ -112,15 +112,19 @@ class Data {
   /// @brief Converts a position in the flattened vector back to a N dimensional
   /// index.
   ///
-  /// Inverse of the operator(). For an image of shape {3,4}, MultiIndex returns
-  /// {1,1}
+  /// Inverse of the operator(). For an image of shape {3,4}, MultiIndex(5)
+  /// returns {1,1}
   /// @param flat Position in values(), smaller than size() (checked by assert)
   /// @return Index along each of the N axes
   std::array<std::size_t, N> MultiIndex(std::size_t flat) const {
-    std::array<std::size_t, N> index{};
     assert(flat < size());
-    for (std::size_t axis = 0; axis < N; ++axis) {
-      index[axis] = (flat / Stride(axis)) % shape_[axis];
+    std::array<std::size_t, N> index{};
+    for (std::size_t i = 0; i <= N - 1;
+         ++i) {  // std::size_t can never be negative so we cant force the
+                 // condition >=0 in the for loop (it is always true)
+      std::size_t axis = N - 1 - i;
+      index[axis] = flat % shape_[axis];
+      flat = flat / shape_[axis];
     }
     return index;
   }
