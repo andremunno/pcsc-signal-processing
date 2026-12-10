@@ -21,6 +21,20 @@ namespace {
 
 using ImageSteps = std::vector<Pipeline<Image<double>>::AnalysisStep>;
 
+// Checked at compile time: both formats provide what Run needs
+static_assert(FileFormat<PgmFormat<double>>);
+static_assert(FileFormat<WavFormat<double>>);
+
+TEST(FactoryTest, FormatsBuildTheirReaderAndWriter) {
+  const Config config;
+  EXPECT_EQ(PgmFormat<double>::kExtension, ".pgm");
+  EXPECT_NE(PgmFormat<double>::MakeReader(), nullptr);
+  EXPECT_NE(PgmFormat<double>::MakeWriter(config), nullptr);
+  EXPECT_EQ(WavFormat<double>::kExtension, ".wav");
+  EXPECT_NE(WavFormat<double>::MakeReader(), nullptr);
+  EXPECT_NE(WavFormat<double>::MakeWriter(config), nullptr);
+}
+
 TEST(FactoryTest, FiltersAreBuiltInTheOrderOfTheConfiguration) {
   const std::vector<FilterSpec> specs = {{.type = "lowpass", .cutoff = 0.2},
                                          {.type = "highpass", .cutoff = 0.01}};
@@ -80,10 +94,10 @@ TEST(FactoryTest, AutomaticMaxValueReadsTheHeaderOfTheInput) {
   Config config;
   config.input = input;
   config.max_value_auto = true;
-  EXPECT_NE(MakeWriter<Image<double>>(config), nullptr);
+  EXPECT_NE(PgmFormat<double>::MakeWriter(config), nullptr);
 
   config.input = test_helpers::TempFile("missing_auto.pgm");
-  EXPECT_THROW(MakeWriter<Image<double>>(config), std::runtime_error);
+  EXPECT_THROW(PgmFormat<double>::MakeWriter(config), std::runtime_error);
 }
 
 }  // namespace

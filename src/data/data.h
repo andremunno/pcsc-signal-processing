@@ -146,6 +146,7 @@ class Data {
     const std::size_t stride = Stride(axis);
     const std::size_t length = shape_[axis];
     if (length == 0) return;
+    // allocate buffer where to work
     std::vector<T> line(length);
     // Each line is reached from its first entry (index 0 along axis); its
     // other entries follow stride apart. The first entries come in groups of

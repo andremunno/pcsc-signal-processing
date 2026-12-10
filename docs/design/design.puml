@@ -344,9 +344,28 @@ package "Orchestration" #F5F5F5 {
     + ReadConfig(path : const path&) : Config
   }
 
+  class "FileFormat~<F>" as FileFormat <<concept>> {
+    F::kExtension : string_view
+    F::Signal : SignalType
+    F::MakeReader() : unique_ptr<Reader<F::Signal>>
+    F::MakeWriter(config) : unique_ptr<Writer<F::Signal>>
+  }
+
+  struct "PgmFormat<floating_point T>" as PgmFormat {
+    + {static} kExtension : string_view = ".pgm"
+    + Signal = Image<T> <<alias>>
+    + {static} MakeReader() : unique_ptr<Reader<Signal>>
+    + {static} MakeWriter(config : const Config&) : unique_ptr<Writer<Signal>>
+  }
+
+  struct "WavFormat<floating_point T>" as WavFormat {
+    + {static} kExtension : string_view = ".wav"
+    + Signal = Sound<T> <<alias>>
+    + {static} MakeReader() : unique_ptr<Reader<Signal>>
+    + {static} MakeWriter(config : const Config&) : unique_ptr<Writer<Signal>>
+  }
+
   class factory <<functions>> {
-    + MakeReader~<S>() : unique_ptr<Reader~<S>>
-    + MakeWriter~<S>(config : const Config&) : unique_ptr<Writer~<S>>
     + MakeFilters~<S>(specs) : vector<unique_ptr<Filter<T, N>>>
     + MakeAnalysisSteps~<S>(specs) : vector<Pipeline~<S>::AnalysisStep>
   }
@@ -375,7 +394,9 @@ package "Orchestration" #F5F5F5 {
 
   class run <<functions>> {
     + Run(config : const Config&) : void
-    - RunPipeline~<S>(config) : void
+    - RunFormat~<Formats...>(config, extension) : void
+    - RunIfMatches~<F>(config, extension) : bool
+    - RunPipeline~<F>(config) : void
     - CreateParentDirectories(file : const path&) : void
   }
 
@@ -392,7 +413,11 @@ package "Orchestration" #F5F5F5 {
   main ..> config : ReadConfig
   main ..> run : Run
   run ..> factory : uses
-  run ..> Pipeline : creates\n(Image<double> or Sound<double>)
+  run ..> PgmFormat : RunFormat<PgmFormat<double>,\nWavFormat<double>>
+  run ..> WavFormat
+  run ..> Pipeline : creates\n(Pipeline<F::Signal>)
+  PgmFormat ..> FileFormat : satisfies
+  WavFormat ..> FileFormat : satisfies
 }
 
 ' ===================== EXTERNAL LIBRARIES =====================
@@ -431,11 +456,12 @@ Pipeline *-- Filter
 AnalysisStep *-- Analysis
 AnalysisStep *-- Output
 Pipeline ..> SignalType : constrained by
-factory  ..> PgmReader : creates
-factory  ..> WavReader : creates
-factory  ..> PgmWriter : creates
-factory  ..> WavWriter : creates
-factory  ..> pgm_reader : uses
+FileFormat ..> SignalType : requires
+PgmFormat ..> PgmReader : creates
+PgmFormat ..> PgmWriter : creates
+PgmFormat ..> pgm_reader : uses
+WavFormat ..> WavReader : creates
+WavFormat ..> WavWriter : creates
 Pipeline ..> Plot : sets background
 factory  ..> FourierFilter : creates
 factory  ..> Mask    : creates

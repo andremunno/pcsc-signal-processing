@@ -181,10 +181,23 @@ Series MarchingSquares(const Data<T, 2>& channel, double level) {
 /// @brief Chooses the level that best separates dark and bright pixels
 /// (Otsu's method)
 ///
-/// The values are put in a histogram (ComputeHistogram, histogram.h). For
-/// every possible split of the bins into a dark and a bright class, the
-/// between-class variance w0 * w1 * (mean0 - mean1)^2 is computed; the split
-/// with the largest one is kept.
+/// The values are put in a histogram (ComputeHistogram, histogram.h). Every
+/// possible split after a bin k divides the bins into a dark class (bins 0 to
+/// k) and a bright class (the others). For each split it computes
+/// @f[
+///   \sigma_B^2(k) = n_0 \, n_1 \, (\mu_0 - \mu_1)^2
+/// @f]
+/// where
+/// - @f$ n_0 @f$, @f$ n_1 @f$ (dark_count, bright_count) are the numbers of
+///   values in the dark and in the bright class;
+/// - @f$ \mu_0 @f$, @f$ \mu_1 @f$ (dark_mean, bright_mean) are their means,
+///   computed with the bin centers.
+///
+/// The split with the largest @f$ \sigma_B^2 @f$ is kept: the two classes are
+/// then as far apart as possible, and (equivalently) the variance inside each
+/// class is as small as possible. Otsu writes it with the fractions
+/// @f$ w_i = n_i / n @f$; this only divides every value by @f$ n^2 @f$, so the
+/// best split is the same.
 /// @param values Pixel values
 /// @param num_bins Number of bins of the histogram
 /// @return The level at the split (between the two classes)

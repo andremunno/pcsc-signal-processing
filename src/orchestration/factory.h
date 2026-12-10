@@ -3,15 +3,19 @@
 /// analyses) from a Config
 ///
 /// The only place that knows the concrete classes. The pipeline only sees their
-/// abstract types. Adding a filter or an analysis means adding one branch here.
+/// abstract types. Adding a filter or an analysis means adding one branch here;
+/// adding a file format means adding one struct like PgmFormat here and its
+/// name to the list in Run.
 
 #ifndef PCSC_PROJECT_ORCHESTRATION_FACTORY_H_
 #define PCSC_PROJECT_ORCHESTRATION_FACTORY_H_
 
+#include <concepts>
 #include <cstddef>
 #include <memory>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -19,6 +23,9 @@
 #include "analysis/gnuplot_output.h"
 #include "analysis/histogram_analysis.h"
 #include "analysis/plot_labels.h"
+#include "data/image.h"
+#include "data/signal_type.h"
+#include "data/sound.h"
 #include "io/pgm_reader.h"
 #include "io/pgm_writer.h"
 #include "io/wav_reader.h"
@@ -30,43 +37,78 @@
 #include "processing/low_pass_mask.h"
 
 namespace signal_processing {
-/// @brief Creates the reader matching the signal type
-/// @tparam S Signal type (Image<T> reads PGM files, Sound<T> reads WAV files).
-/// @return A PgmReader for images, a WavReader for sounds
-template <SignalType S>
-std::unique_ptr<Reader<S>> MakeReader() {
-  using T = typename S::SampleType;
-  if constexpr (S::kDimension == 2) {
-    // make_unique creates an object of type <...> on the heap and returns the
-    // unique_ptr to it
-    return std::make_unique<PgmReader<T>>();
-  } else {
-    return std::make_unique<WavReader<T>>();
-  }
-}
+/// @brief What a file format must provide to be run by Run (see run.cpp)
+///
+/// A file format is a struct that describes one kind of file: its extension,
+/// the type of signal it holds, and how to build its reader and its writer.
+/// Run only knows a list of formats: adding a format means writing one such
+/// struct and adding it to that list, nothing else changes.
+template <typename F>
+concept FileFormat =
+    SignalType<typename F::Signal> && requires(const Config& config) {
+      { F::kExtension } -> std::convertible_to<std::string_view>;
+      {
+        F::MakeReader()
+      } -> std::same_as<std::unique_ptr<Reader<typename F::Signal>>>;
+      {
+        F::MakeWriter(config)
+      } -> std::same_as<std::unique_ptr<Writer<typename F::Signal>>>;
+    };
 
-/// @brief Creates the writer matching the signal type, with the output options
-/// of the configuration
-/// @tparam S Signal type (Image<T> writes PGM files, Sound<T> writes WAV
-/// files).
-/// @param config Configuration: out of range policy, and for PGM the max value
-/// (or auto to copy the file's max value)
-/// @return A PgmWriter for images, a WavWriter for sounds
-/// @throws std::runtime_error If max_value is auto and the input file cannot be
-/// read
-template <SignalType S>
-std::unique_ptr<Writer<S>> MakeWriter(const Config& config) {
-  using T = typename S::SampleType;
-  if constexpr (S::kDimension == 2) {
+/// @brief PGM files: grayscale images, read by PgmReader, written by PgmWriter
+/// @tparam T Sample type (float or double)
+template <std::floating_point T>
+struct PgmFormat {
+  /// Extension of the files, with the dot
+  static constexpr std::string_view kExtension = ".pgm";
+  /// Type of signal stored in the files
+  using Signal = Image<T>;
+
+  /// @brief Creates the reader of PGM files
+  /// @return A new PgmReader
+  static std::unique_ptr<Reader<Signal>> MakeReader() {
+    // make_unique creates the object on the heap and returns the unique_ptr
+    // that owns it
+    return std::make_unique<PgmReader<T>>();
+  }
+
+  /// @brief Creates the writer of PGM files, with the output options
+  /// @param config Configuration: out of range policy and max value (or auto
+  /// to copy the max value of the input file)
+  /// @return A new PgmWriter
+  /// @throws std::runtime_error If max_value is auto and the input file cannot
+  /// be read
+  static std::unique_ptr<Writer<Signal>> MakeWriter(const Config& config) {
     int max_value = config.max_value;
     if (config.max_value_auto) {
       max_value = ReadPgmMaxValue(config.input);
     }
     return std::make_unique<PgmWriter<T>>(config.policy, max_value);
-  } else {
+  }
+};
+
+/// @brief WAV files: sounds, read by WavReader, written by WavWriter
+/// @tparam T Sample type (float or double)
+template <std::floating_point T>
+struct WavFormat {
+  /// Extension of the files, with the dot
+  static constexpr std::string_view kExtension = ".wav";
+  /// Type of signal stored in the files
+  using Signal = Sound<T>;
+
+  /// @brief Creates the reader of WAV files
+  /// @return A new WavReader
+  static std::unique_ptr<Reader<Signal>> MakeReader() {
+    return std::make_unique<WavReader<T>>();
+  }
+
+  /// @brief Creates the writer of WAV files (16-bit PCM)
+  /// @param config Configuration: out of range policy
+  /// @return A new WavWriter
+  static std::unique_ptr<Writer<Signal>> MakeWriter(const Config& config) {
     return std::make_unique<WavWriter<T>>(config.policy);
   }
-}
+};
 
 /// @brief Creates the filters requested in the configuration, in order
 /// @tparam S Signal type the filters will process

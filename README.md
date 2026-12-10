@@ -46,7 +46,7 @@ git clone https://github.com/andremunno/pcsc-signal-processing.git
 cd pcsc-signal-processing
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j
-ctest --test-dir build --output-on-failure   # 114 tests
+ctest --test-dir build --output-on-failure   # 115 tests
 doxygen Doxyfile                             # docs/html/index.html
 ```
 
@@ -70,9 +70,9 @@ error the program prints a message on `stderr` and exits with code 1.
 1. `main` reads the path of the configuration file.
 2. `ReadConfig` parses the TOML file into plain structures and checks every
    value.
-3. `Run` chooses the signal type from the extension (`.pgm` gives an `Image`,
-   `.wav` a `Sound`): the only choice of a type at run time, everything after
-   is a template.
+3. `Run` chooses the file format from the extension (`PgmFormat` gives an
+   `Image`, `WavFormat` a `Sound`): the only choice of a type at run time,
+   everything after is a template.
 4. The factory builds every part before the samples are read, so that a wrong
    configuration is reported at once (only the PGM header is read, for
    `max_value = "auto"`).
@@ -139,6 +139,10 @@ ChatGPT from it, to be easier to read, and checked against the code.
   `ComputeChannel` of each subclass.
 - **Strategy**: a `FourierFilter` owns a `Mask`; a new filter shape is one new
   class with a `Gain`.
+- **File formats as traits**: `PgmFormat` and `WavFormat` hold the extension,
+  the signal type, and how to build the reader and the writer (concept
+  `FileFormat`). `Run` tries a list of formats; a new format is one struct and
+  one name in that list.
 - **Templates** on the sample type and the dimension: the same code handles
   sounds and images. Concepts reject wrong types at compile time.
 - **Conventions**: [Google C++ Style Guide](https://google.github.io/styleguide/cppguide.html),
@@ -179,7 +183,7 @@ ChatGPT from it, to be easier to read, and checked against the code.
 | `contour_test` | all 16 cases, interpolation, saddles, closed contour, Otsu | 14 |
 | `io_test` | PGM and WAV round trips (8 to 32 bit), policies, invalid files | 12 |
 | `config_test` | a complete file, the defaults, 11 invalid files | 16 |
-| `factory_test`, `pipeline_test`, `run_test` | the options reach the parts; the pipeline with fake parts; file to file | 16 |
+| `factory_test`, `pipeline_test`, `run_test` | the options reach the parts; the pipeline with fake parts; file to file | 17 |
 | `tests/CMakeLists.txt` | the program: usage message, missing file, the four examples | 6 |
 
 To check the tests themselves, bugs were introduced on purpose in the masks,
@@ -210,8 +214,8 @@ the FFT and the contours: each one made several tests fail.
 - A `cutoff_hz` key, and an error for unknown keys.
 - Thresholding and morphology; several contour levels (k-means), joined into
   polygons.
-- Other formats as new `Reader`/`Writer` subclasses: PPM (color), PNG, FLAC,
-  MP3; and 3D or 4D signals such as fMRI, since `Data<T, N>` and the FFT already
+- Other formats, each a `Reader`/`Writer` pair and a format struct: PPM
+  (color), PNG, FLAC, MP3; and 3D or 4D signals such as fMRI, since `Data<T, N>` and the FFT already
   work in any dimension.
 ## 7. Credits, AI use and authors
 
