@@ -27,7 +27,12 @@ FetchContent_MakeAvailable(googletest)
 # so that a missing one gives a clear message instead of a failure deep inside
 # a dependency.
 
-# gnuplot-iostream needs Boost (iostreams, filesystem) to talk to gnuplot
+# gnuplot-iostream needs Boost (iostreams, filesystem) to talk to gnuplot.
+# Find it through the BoostConfig.cmake that Boost installs, not through the
+# FindBoost module, which CMake 3.30 removed (policy CMP0167)
+if(POLICY CMP0167)
+    cmake_policy(SET CMP0167 NEW)
+endif()
 find_package(Boost COMPONENTS iostreams filesystem)
 if(NOT Boost_FOUND)
     message(FATAL_ERROR

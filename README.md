@@ -21,12 +21,9 @@ xcode-select --install
 brew install cmake boost gnuplot doxygen graphviz
 
 # Ubuntu / Debian
+sudo apt update
 sudo apt install build-essential cmake git gnuplot doxygen graphviz \
                  libboost-iostreams-dev libboost-filesystem-dev
-
-# Windows (not tested yet): in the "MSYS2 UCRT64" terminal of MSYS2,
-# where all the commands of this README are then run
-pacman -S git mingw-w64-ucrt-x86_64-{gcc,cmake,ninja,boost,gnuplot,doxygen,graphviz}
 ```
 
 CMake downloads the other libraries at a fixed version during the first
@@ -37,7 +34,8 @@ configuration: [dr_libs](https://github.com/mackron/dr_libs) (WAV files),
 configuration with the command to install it; a missing gnuplot only gives a
 warning, but then every analysis that draws a plot fails.
 
-Tested with Apple Clang 21.0 (macOS 26.6) and GCC 13 (Linux).
+Tested with Apple Clang 21.0 (macOS 26.6), GCC 13 (Linux) and GCC 15.2 with
+CMake 4.2 (Ubuntu 26.04).
 
 ## 2. Compile, test and document
 
