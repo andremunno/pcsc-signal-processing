@@ -1,5 +1,6 @@
 /// @file
-/// @brief N dimensional array, the basic container of this project
+/// @brief N dimensional array stored as an std::vector, the basic container of
+/// this project
 
 #ifndef PCSC_PROJECT_DATA_H_
 #define PCSC_PROJECT_DATA_H_
@@ -147,7 +148,8 @@ class Data {
     const std::size_t length = shape_[axis];
     if (length == 0) return;
     // allocate buffer where to work
-    std::vector<T> line(length);
+    std::vector<T> line(length);  // creates a vector called line with length
+                                  // entries all set to 0
     // Each line is reached from its first entry (index 0 along axis); its
     // other entries follow stride apart. The first entries come in groups of
     // stride consecutive positions, and a new group starts every

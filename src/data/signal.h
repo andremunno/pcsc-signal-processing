@@ -21,7 +21,7 @@ namespace signal_processing {
 /// channel, all with the same shape.
 ///
 /// @tparam T Sample type (float, double)
-/// @tparam N Number of dimensions of each channel *must be greater than 0)
+/// @tparam N Number of dimensions of each channel (must be greater than 0)
 template <std::floating_point T, std::size_t N>
 class Signal {
   static_assert(N > 0, "N must be greater than 0");
